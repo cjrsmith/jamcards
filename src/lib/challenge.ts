@@ -1,4 +1,4 @@
-import type { ChallengeMode, JamCard } from "@/types";
+import type { ChallengeMode, ChallengeModeDraw, DrawnChallengeCard, JamCard } from "@/types";
 
 type RandomSource = () => number;
 
@@ -12,32 +12,77 @@ export function drawChallengeCards(
 
   for (const draw of mode.draws) {
     for (let index = 0; index < draw.count; index += 1) {
-      const eligibleCards = cards.filter((card) => {
-        const difficultyAllowed =
-          !draw.allowedDifficulties ||
-          draw.allowedDifficulties.includes(card.difficulty);
-
-        return (
-          card.enabled &&
-          card.category === draw.category &&
-          difficultyAllowed &&
-          !selectedIds.has(card.id)
-        );
-      });
-
-      if (eligibleCards.length === 0) {
-        throw new Error(
-          `No eligible cards available for category "${draw.category}".`,
-        );
-      }
-
-      const selectedCard = pickRandomCard(eligibleCards, random);
+      const selectedCard = drawCardForSlot(cards, draw, selectedIds, random);
       selectedCards.push(selectedCard);
       selectedIds.add(selectedCard.id);
     }
   }
 
   return selectedCards;
+}
+
+export function createDrawnChallengeCards(cards: JamCard[]): DrawnChallengeCard[] {
+  return cards.map((card) => ({ card, locked: false }));
+}
+
+export function rerollUnlockedChallengeCards(
+  cards: JamCard[],
+  mode: ChallengeMode,
+  currentCards: DrawnChallengeCard[],
+  random: RandomSource = Math.random,
+): DrawnChallengeCard[] {
+  const slots = getChallengeSlots(mode);
+
+  if (currentCards.length !== slots.length) {
+    throw new Error("Current challenge does not match the selected challenge mode.");
+  }
+
+  const selectedIds = new Set(
+    currentCards.filter((drawnCard) => drawnCard.locked).map((drawnCard) => drawnCard.card.id),
+  );
+
+  return currentCards.map((drawnCard, index) => {
+    if (drawnCard.locked) {
+      return drawnCard;
+    }
+
+    const selectedCard = drawCardForSlot(cards, slots[index], selectedIds, random);
+    selectedIds.add(selectedCard.id);
+
+    return {
+      card: selectedCard,
+      locked: false,
+    };
+  });
+}
+
+function getChallengeSlots(mode: ChallengeMode): ChallengeModeDraw[] {
+  return mode.draws.flatMap((draw) => Array.from({ length: draw.count }, () => draw));
+}
+
+function drawCardForSlot(
+  cards: JamCard[],
+  draw: ChallengeModeDraw,
+  excludedIds: Set<string>,
+  random: RandomSource,
+): JamCard {
+  const eligibleCards = cards.filter((card) => {
+    const difficultyAllowed =
+      !draw.allowedDifficulties || draw.allowedDifficulties.includes(card.difficulty);
+
+    return (
+      card.enabled &&
+      card.category === draw.category &&
+      difficultyAllowed &&
+      !excludedIds.has(card.id)
+    );
+  });
+
+  if (eligibleCards.length === 0) {
+    throw new Error(`No eligible cards available for category "${draw.category}".`);
+  }
+
+  return pickRandomCard(eligibleCards, random);
 }
 
 function pickRandomCard(cards: JamCard[], random: RandomSource): JamCard {

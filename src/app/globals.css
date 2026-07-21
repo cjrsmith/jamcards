@@ -1,10 +1,15 @@
 :root {
   color-scheme: light;
-  --background: #f7eddc;
+  --background: #f5e8d0;
+  --background-ink: #ead7b5;
   --foreground: #241a16;
-  --muted: #6f5d52;
+  --muted: #715f52;
   --surface: #fffaf0;
-  --accent: #d94f30;
+  --surface-deep: #f7dfaf;
+  --accent: #c6452a;
+  --accent-dark: #8f2f22;
+  --line: #2f211a;
+  --shadow: rgba(47, 33, 26, 0.22);
 }
 
 * {
@@ -18,9 +23,14 @@ body {
 }
 
 body {
-  background: var(--background);
+  background:
+    linear-gradient(90deg, rgba(47, 33, 26, 0.04) 1px, transparent 1px),
+    linear-gradient(rgba(47, 33, 26, 0.04) 1px, transparent 1px),
+    radial-gradient(circle at 20% 10%, #ffe7a8 0, transparent 28rem),
+    var(--background);
+  background-size: 26px 26px, 26px 26px, auto, auto;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Trebuchet MS", "Gill Sans", sans-serif;
 }
 
 button,
@@ -30,38 +40,184 @@ select {
   font: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 4px solid #1f6feb;
+  outline-offset: 4px;
+}
+
 .shell {
   display: grid;
+  gap: clamp(2.5rem, 6vw, 5rem);
   min-height: 100vh;
-  padding: 2rem;
-  place-items: center;
+  padding: clamp(1.25rem, 4vw, 4rem);
 }
 
 .hero {
-  max-width: 44rem;
+  align-self: center;
+  max-width: 58rem;
+  padding-top: clamp(2rem, 7vw, 5rem);
 }
 
 .eyebrow {
   color: var(--accent);
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.16em;
   margin: 0 0 1rem;
   text-transform: uppercase;
 }
 
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
 h1 {
-  font-size: clamp(2.5rem, 8vw, 5.5rem);
-  line-height: 0.95;
-  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.75rem, 9vw, 7rem);
+  letter-spacing: -0.08em;
+  line-height: 0.9;
+  margin-bottom: 1.5rem;
   max-width: 11ch;
 }
 
-.lede {
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  margin-bottom: 0.75rem;
+}
+
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  margin-bottom: 1rem;
+}
+
+.lede,
+.challenge-heading p {
   color: var(--muted);
   font-size: clamp(1.125rem, 2vw, 1.35rem);
   line-height: 1.6;
-  margin: 1.5rem 0 0;
-  max-width: 38rem;
+  max-width: 42rem;
+}
+
+.primary-action,
+.card-control {
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--line);
+  font-weight: 800;
+  transition:
+    box-shadow 140ms ease,
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.primary-action:hover,
+.card-control:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--line);
+}
+
+.primary-action:active,
+.card-control:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--line);
+}
+
+.primary-action {
+  background: var(--accent);
+  color: #fffaf0;
+  font-size: 1rem;
+  margin-top: 1rem;
+  padding: 0.95rem 1.3rem;
+}
+
+.challenge {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.challenge-heading {
+  max-width: 42rem;
+}
+
+.card-grid {
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.jam-card {
+  background:
+    linear-gradient(135deg, rgba(198, 69, 42, 0.08), transparent 42%),
+    var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 8px 8px 0 var(--shadow);
+  display: flex;
+  flex-direction: column;
+  min-height: 22rem;
+  padding: 1rem;
+  position: relative;
+}
+
+.jam-card::before {
+  border: 1px dashed rgba(47, 33, 26, 0.28);
+  border-radius: 0.85rem;
+  content: "";
+  inset: 0.55rem;
+  pointer-events: none;
+  position: absolute;
+}
+
+.card-topline {
+  align-items: center;
+  display: flex;
+  font-size: 0.78rem;
+  font-weight: 800;
+  justify-content: space-between;
+  letter-spacing: 0.12em;
+  margin-bottom: 1.25rem;
+  text-transform: uppercase;
+}
+
+.jam-card p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 1.5rem;
+}
+
+.card-control {
+  align-self: flex-start;
+  background: var(--surface-deep);
+  color: var(--foreground);
+  margin-top: auto;
+  padding: 0.65rem 0.9rem;
+}
+
+.card-control[aria-pressed="true"] {
+  background: var(--accent-dark);
+  color: #fffaf0;
+}
+
+@media (max-width: 42rem) {
+  .shell {
+    gap: 2.5rem;
+  }
+
+  .jam-card {
+    min-height: 18rem;
+  }
 }
 

@@ -22,6 +22,11 @@ export interface JamCard {
   enabled: boolean;
 }
 
+export interface DrawnChallengeCard {
+  card: JamCard;
+  locked: boolean;
+}
+
 export interface ChallengeModeDraw {
   category: CardCategory;
   count: number;
