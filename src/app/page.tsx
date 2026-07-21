@@ -12,6 +12,10 @@ import {
 import type { CardCategory, DrawnChallengeCard } from "@/types";
 
 const savedChallengeKey = "jamcards.currentChallenge";
+const tinyChallengeCardCount = tinyChallengeMode.draws.reduce(
+  (total, draw) => total + draw.count,
+  0,
+);
 
 const categoryLabels: Record<CardCategory, string> = {
   scope: "Scope",
@@ -32,7 +36,7 @@ interface SavedChallengeCard {
 
 export default function Home() {
   const [challengeCards, setChallengeCards] = useState<DrawnChallengeCard[]>([]);
-  const [copyStatus, setCopyStatus] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const [hasLoadedSavedChallenge, setHasLoadedSavedChallenge] = useState(false);
 
   useEffect(() => {
@@ -41,6 +45,10 @@ export default function Home() {
     if (savedChallenge) {
       const parsedChallenge = parseSavedChallenge(savedChallenge);
       setChallengeCards(parsedChallenge);
+
+      if (parsedChallenge.length > 0) {
+        setStatusMessage("Saved challenge restored on this device.");
+      }
     }
 
     setHasLoadedSavedChallenge(true);
@@ -68,40 +76,43 @@ export default function Home() {
   }, [challengeCards, hasLoadedSavedChallenge]);
 
   function generateTinyChallenge() {
-    setCopyStatus("");
     setChallengeCards(
       createDrawnChallengeCards(drawChallengeCards(cards, tinyChallengeMode)),
     );
+    setStatusMessage("Tiny Challenge generated and saved on this device.");
   }
 
   function rerollCard(cardId: string) {
-    setCopyStatus("");
     setChallengeCards((currentCards) =>
       rerollChallengeCard(cards, tinyChallengeMode, currentCards, cardId),
     );
+    setStatusMessage("Card rerolled.");
   }
 
   function rerollUnlockedCards() {
-    setCopyStatus("");
     setChallengeCards((currentCards) =>
       rerollUnlockedChallengeCards(cards, tinyChallengeMode, currentCards),
     );
+    setStatusMessage("Unlocked cards rerolled.");
   }
 
   async function copyChallenge() {
     const challengeText = formatChallengeText(challengeCards);
 
-    await window.navigator.clipboard.writeText(challengeText);
-    setCopyStatus("Challenge copied.");
+    try {
+      await window.navigator.clipboard.writeText(challengeText);
+      setStatusMessage("Challenge copied.");
+    } catch {
+      setStatusMessage("Copy failed. Select and copy the cards manually.");
+    }
   }
 
   function resetChallenge() {
-    setCopyStatus("");
     setChallengeCards([]);
+    setStatusMessage("Challenge reset and removed from this device.");
   }
 
   function toggleCardLock(cardId: string) {
-    setCopyStatus("");
     setChallengeCards((currentCards) =>
       currentCards.map((drawnCard) =>
         drawnCard.card.id === cardId
@@ -109,6 +120,7 @@ export default function Home() {
           : drawnCard,
       ),
     );
+    setStatusMessage("Card lock updated.");
   }
 
   const hasChallenge = challengeCards.length > 0;
@@ -117,15 +129,26 @@ export default function Home() {
   return (
     <main className="shell">
       <section className="hero" aria-labelledby="page-title">
-        <p className="eyebrow">JamCards</p>
-        <h1 id="page-title">Draw constraints. Make a small game. Finish it.</h1>
-        <p className="lede">
-          JamCards creates compact game jam briefs designed to reduce scope,
-          remove decisions, and help you complete more projects.
-        </p>
-        <button className="primary-action" type="button" onClick={generateTinyChallenge}>
-          {hasChallenge ? "Generate a New Tiny Challenge" : "Generate a Tiny Challenge"}
-        </button>
+        <div className="hero-copy">
+          <p className="eyebrow">JamCards</p>
+          <h1 id="page-title">Draw constraints. Make a small game. Finish it.</h1>
+          <p className="lede">
+            JamCards creates compact game jam briefs designed to reduce scope,
+            remove decisions, and help you complete more projects.
+          </p>
+          <button className="primary-action" type="button" onClick={generateTinyChallenge}>
+            {hasChallenge ? "Generate a New Tiny Challenge" : "Generate a Tiny Challenge"}
+          </button>
+        </div>
+
+        <div className="deck-preview" aria-hidden="true">
+          <div className="deck-card deck-card-back" />
+          <div className="deck-card deck-card-middle" />
+          <div className="deck-card deck-card-front">
+            <span>Tiny</span>
+            <strong>Challenge</strong>
+          </div>
+        </div>
       </section>
 
       {hasChallenge ? (
@@ -136,7 +159,7 @@ export default function Home() {
             <p>{tinyChallengeMode.description}</p>
           </div>
 
-          <div className="challenge-actions" aria-label="Challenge actions">
+          <div className="challenge-actions" role="group" aria-label="Challenge actions">
             <button
               className="secondary-action"
               type="button"
@@ -153,11 +176,9 @@ export default function Home() {
             </button>
           </div>
 
-          {copyStatus ? (
-            <p className="status" role="status">
-              {copyStatus}
-            </p>
-          ) : null}
+          <p className="status" role="status" aria-live="polite">
+            {statusMessage || "Current challenge is saved on this device."}
+          </p>
 
           <div className="card-grid" aria-label="Generated challenge cards">
             {challengeCards.map((drawnCard) => (
@@ -168,7 +189,11 @@ export default function Home() {
                 </div>
                 <h3>{drawnCard.card.title}</h3>
                 <p>{drawnCard.card.description}</p>
-                <div className="card-actions">
+                <div
+                  className="card-actions"
+                  role="group"
+                  aria-label={`${drawnCard.card.title} actions`}
+                >
                   <button
                     className="card-control"
                     type="button"
@@ -200,11 +225,11 @@ function parseSavedChallenge(savedChallenge: string): DrawnChallengeCard[] {
   try {
     const parsedChallenge = JSON.parse(savedChallenge) as SavedChallengeCard[];
 
-    if (!Array.isArray(parsedChallenge)) {
+    if (!Array.isArray(parsedChallenge) || parsedChallenge.length !== tinyChallengeCardCount) {
       return [];
     }
 
-    return parsedChallenge.flatMap((savedCard) => {
+    const restoredCards = parsedChallenge.flatMap((savedCard) => {
       const card = cards.find((candidateCard) => candidateCard.id === savedCard.cardId);
 
       if (!card) {
@@ -213,6 +238,8 @@ function parseSavedChallenge(savedChallenge: string): DrawnChallengeCard[] {
 
       return [{ card, locked: Boolean(savedCard.locked) }];
     });
+
+    return restoredCards.length === tinyChallengeCardCount ? restoredCards : [];
   } catch {
     return [];
   }

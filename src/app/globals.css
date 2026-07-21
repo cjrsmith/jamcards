@@ -62,9 +62,74 @@ button:focus-visible {
 }
 
 .hero {
-  align-self: center;
-  max-width: 58rem;
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 7vw, 5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
   padding-top: clamp(2rem, 7vw, 5rem);
+}
+
+.hero-copy {
+  max-width: 58rem;
+}
+
+.deck-preview {
+  display: grid;
+  min-height: 24rem;
+  place-items: center;
+  position: relative;
+}
+
+.deck-card {
+  aspect-ratio: 5 / 7;
+  border: 2px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 10px 10px 0 var(--shadow);
+  position: absolute;
+  width: min(68vw, 15rem);
+}
+
+.deck-card-back,
+.deck-card-middle {
+  background:
+    linear-gradient(135deg, transparent 42%, rgba(36, 26, 22, 0.08) 42% 46%, transparent 46%),
+    repeating-linear-gradient(45deg, #f7dfaf 0 0.75rem, #fff3d2 0.75rem 1.5rem);
+}
+
+.deck-card-back {
+  rotate: -10deg;
+  translate: -1.25rem 0.8rem;
+}
+
+.deck-card-middle {
+  rotate: 4deg;
+  translate: 0.7rem 0.2rem;
+}
+
+.deck-card-front {
+  align-content: end;
+  background:
+    linear-gradient(135deg, rgba(198, 69, 42, 0.18), transparent 48%),
+    var(--surface);
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  rotate: -2deg;
+}
+
+.deck-card-front span {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.deck-card-front strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.2rem;
+  letter-spacing: -0.08em;
+  line-height: 0.9;
 }
 
 .eyebrow {
@@ -247,9 +312,34 @@ h3 {
   color: #fffaf0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 52rem) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .deck-preview {
+    min-height: 16rem;
+    order: -1;
+  }
+
+  .deck-card {
+    width: min(58vw, 10rem);
+  }
+}
+
 @media (max-width: 42rem) {
   .shell {
     gap: 2.5rem;
+    padding: 1rem;
   }
 
   .challenge-actions,
@@ -258,9 +348,15 @@ h3 {
     flex-direction: column;
   }
 
+  .primary-action,
   .secondary-action,
   .card-control {
     width: 100%;
+  }
+
+  .status {
+    border-radius: 1rem;
+    justify-self: stretch;
   }
 
   .jam-card {

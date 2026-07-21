@@ -2,6 +2,8 @@
 
 JamCards is a constraint-based game idea generator designed to help independent game developers stop over-scoping projects and start finishing them.
 
+Working tagline: **JamCards helps game developers turn unlimited possibilities into finished games.**
+
 Instead of generating a complete game idea, JamCards provides individual design constraints across several categories. A developer draws a small combination of cards and creates a game that satisfies those constraints.
 
 For example:
@@ -13,6 +15,12 @@ For example:
 * **Time:** Six working hours
 
 Together, these cards form a small, self-contained game jam challenge.
+
+## Current Product Direction
+
+JamCards should be a card-first public website. The current challenge is the main event: cards laid out near the top of the page on a tabletop-like background. The owner can sign in to deal, lock, re-deal, and finalise cards. Visitors can open a public link and view the current challenge in read-only mode.
+
+The near-term goal is no longer to prove whether constraint cards work. The system is assumed useful. The goal is to build the full owner-controlled current-challenge experience while still deferring large platform features such as voting, events, achievements, monetary rewards, and social feeds.
 
 ## Why JamCards Exists
 
@@ -349,8 +357,9 @@ It must allow a user to:
 6. Reroll an individual card.
 7. Lock a card while rerolling others.
 8. Copy the generated challenge as text.
-9. Start using the challenge without creating an account.
-10. Save the current challenge locally so it can be revisited in the same browser.
+9. Let visitors view the current challenge without creating an account.
+10. Let the owner sign in to deal, lock, re-deal, and finalise cards.
+11. Save the current challenge in proper persistent storage so it can be revisited across devices.
 
 The MVP should include:
 
@@ -360,20 +369,18 @@ The MVP should include:
 * a simple challenge generator;
 * clear card presentation;
 * responsive desktop and mobile layouts;
-* local persistence for the current challenge;
-* no authentication;
-* no database;
-* no user profiles;
+* database persistence for the current challenge;
+* owner authentication for write access;
+* public read-only challenge viewing;
+* no public user profiles;
 * no community submissions;
 * no analytics dashboard;
 * no payment system;
 * no social network;
 * no AI-generated challenges;
-* no backend unless a real requirement emerges.
+* no custom backend unless a real requirement emerges.
 
-The saved current challenge is part of the MVP because it supports accountability: the user can return to the same constraints and remind themselves what they committed to. This should use browser local storage in Version 0.1, not accounts or a database.
-
-Cross-device access, public profiles, project history, and shared challenge pages require authentication and a database. Those are intentionally deferred until personal testing shows the core challenge loop is useful.
+The saved current challenge is part of the MVP because it supports accountability and sharing: the owner can return to the same constraints from any device, and visitors can see the current challenge from a public read-only link. Browser local storage is acceptable only as a temporary prototype mechanism. Version 0.1 should use proper persistent storage.
 
 ## Recommended Initial Technology
 
@@ -384,13 +391,15 @@ The recommended default implementation is:
 * React;
 * plain CSS in `src/app/globals.css` for v0.1;
 * card data stored in version-controlled JSON or TypeScript files;
-* static deployment;
-* local state for selections and generated challenges;
-* local storage for the current saved challenge.
+* Supabase Auth for owner sign-in;
+* Supabase Postgres for the current challenge state;
+* Row Level Security for owner-only writes and public read-only access;
+* local React state for in-progress dealing interactions;
+* static or serverless deployment.
 
 The architecture should remain simple enough that the content and rules can later be moved into a different frontend without major difficulty.
 
-A traditional backend is unnecessary for the first version.
+A custom backend is unnecessary for the first version. Supabase plus Next.js server actions or route handlers should be enough for owner authentication, persistence, and public read-only sharing.
 
 Next.js and React are suitable for the initial product because JamCards is a website with tactile card interactions, not a real-time game. Decks, hands, flips, locks, rerolls, and small transitions can be implemented with standard web UI techniques. A game engine such as Unity, Godot, or Phaser should not be introduced unless the site itself becomes a game-like simulation that needs a game loop.
 
@@ -497,9 +506,9 @@ A user should be able to generate a sensible challenge without configuring the s
 
 Advanced controls should not overwhelm first-time users.
 
-### No account required
+### Public read, owner write
 
-The central experience should be immediately available.
+Visitors should be able to view the current challenge without an account. The owner should sign in before dealing, locking, re-dealing, or finalising cards.
 
 ### The product should follow its own advice
 
@@ -515,7 +524,7 @@ The primary action should be obvious:
 
 > Generate a challenge
 
-After generation, the user should see a compact set of visually distinct cards.
+The current card draw should be the first major thing on the page. Explanatory text can sit below it. The page should feel shareable, so a visitor immediately sees what challenge is currently being worked on.
 
 Each card should display:
 
@@ -524,18 +533,17 @@ Each card should display:
 * short explanation;
 * difficulty indicator;
 * lock action;
-* reroll action.
+* re-deal action.
 
 The page should also provide:
 
-* reroll all;
-* copy challenge;
-* save or lock in the current challenge locally;
+* re-deal unlocked cards;
+* copy challenge text or public URL;
+* finalise or lock in the current challenge;
 * begin again;
 * optional draw-mode selection.
 
-The interface should feel playful, tactile, and game-like without requiring complex animation.
-The ideal feeling is closer to drawing from a deck and arranging a small hand of cards than filling out a productivity form. This visual direction should not compromise accessibility, mobile usability, or the ability to use the site without animation.
+The interface should feel playful, tactile, and game-like. The ideal feeling is drawing from a deck and arranging a small hand of cards on a table, not filling out a productivity form. Cards should be dealt face down, flip over one at a time, move to a discard pile when re-dealt, and give satisfying feedback when the challenge is finalised. This visual direction should not compromise accessibility, mobile usability, or the ability to use the site with reduced motion.
 
 ## Possible Visual Direction
 
@@ -587,7 +595,9 @@ Version 0.1 is complete when:
 * individual cards can be locked and rerolled;
 * the complete challenge can be rerolled;
 * challenge text can be copied;
-* the current challenge persists locally across page reloads and browser restarts on the same device;
+* the current challenge persists in a database and works across desktop, phone, and tablet;
+* visitors can view the current challenge from a public read-only link;
+* only the owner can deal, lock, re-deal, or finalise cards;
 * the layout works on desktop and mobile;
 * the dataset contains enough curated cards to test repeated use;
 * the site can be deployed publicly;
@@ -606,7 +616,8 @@ It is not necessary for Version 0.1 to include every planned category or mode.
 * Display generated cards.
 * Add reroll and lock behaviour.
 * Add copy-to-clipboard support.
-* Persist the current challenge locally.
+* Persist the current challenge in a database.
+* Add owner sign-in and public read-only viewing.
 
 ### Phase 2: Personal playtesting
 
@@ -623,7 +634,7 @@ It is not necessary for Version 0.1 to include every planned category or mode.
 * Add concise onboarding.
 * Add a small set of challenge modes.
 * Expand and edit the card library.
-* Refine the card/deck visual treatment.
+* Refine the card/deck visual treatment with face-down dealing, reveal, discard, and finalise feedback.
 * Deploy the site.
 * Publish an article explaining why the project exists.
 
@@ -675,8 +686,4 @@ JamCards should be built iteratively from real use.
 
 The first version is not required to prove that the concept can become a large platform.
 
-It only needs to answer one question:
-
-> Does drawing a small set of carefully designed constraints help me start and finish smaller games?
-
-If the answer is yes, the project can grow from evidence rather than speculation.
+The core product assumption is already accepted: constraint cards help create finishable briefs. The immediate goal is to make JamCards a satisfying, persistent, shareable home for the current challenge. Larger community and platform features should still grow from evidence rather than speculation.
