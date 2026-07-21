@@ -382,7 +382,7 @@ The recommended default implementation is:
 * Next.js;
 * TypeScript;
 * React;
-* CSS Modules, Tailwind CSS, or similarly lightweight styling;
+* plain CSS in `src/app/globals.css` for v0.1;
 * card data stored in version-controlled JSON or TypeScript files;
 * static deployment;
 * local state for selections and generated challenges;
@@ -395,6 +395,21 @@ A traditional backend is unnecessary for the first version.
 Next.js and React are suitable for the initial product because JamCards is a website with tactile card interactions, not a real-time game. Decks, hands, flips, locks, rerolls, and small transitions can be implemented with standard web UI techniques. A game engine such as Unity, Godot, or Phaser should not be introduced unless the site itself becomes a game-like simulation that needs a game loop.
 
 Animation should be layered in progressively. The first implementation should work without animation, then add card-like layout and small CSS transitions. A dedicated animation library should only be considered if simple CSS becomes awkward.
+
+### Styling Approach for Version 0.1
+
+Use plain CSS with custom properties and ordinary class names for the first version. The current UI is small enough that Tailwind CSS, a component library, or a CSS-in-JS solution would add more setup than value.
+
+The styling approach should be:
+
+* global design tokens in `src/app/globals.css`;
+* simple semantic class names for page sections, cards, buttons, and controls;
+* responsive layout with standard CSS features such as `grid`, `flex`, `clamp`, and media queries;
+* visible `:focus-visible` states for keyboard users;
+* small CSS transitions only where they improve the card/deck feeling;
+* no animation requirement for understanding or using the interface.
+
+If styles become difficult to keep organized, introduce CSS Modules for component-specific styles before adding a larger styling dependency.
 
 ## Suggested Data Model
 
