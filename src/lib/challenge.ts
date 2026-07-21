@@ -25,6 +25,37 @@ export function createDrawnChallengeCards(cards: JamCard[]): DrawnChallengeCard[
   return cards.map((card) => ({ card, locked: false }));
 }
 
+export function rerollChallengeCard(
+  cards: JamCard[],
+  mode: ChallengeMode,
+  currentCards: DrawnChallengeCard[],
+  cardId: string,
+  random: RandomSource = Math.random,
+): DrawnChallengeCard[] {
+  const cardIndex = currentCards.findIndex((drawnCard) => drawnCard.card.id === cardId);
+
+  if (cardIndex === -1) {
+    return currentCards;
+  }
+
+  const slots = getChallengeSlots(mode);
+
+  if (currentCards.length !== slots.length) {
+    throw new Error("Current challenge does not match the selected challenge mode.");
+  }
+
+  const selectedIds = new Set(
+    currentCards
+      .filter((_, index) => index !== cardIndex)
+      .map((drawnCard) => drawnCard.card.id),
+  );
+  const selectedCard = drawCardForSlot(cards, slots[cardIndex], selectedIds, random);
+
+  return currentCards.map((drawnCard, index) =>
+    index === cardIndex ? { card: selectedCard, locked: false } : drawnCard,
+  );
+}
+
 export function rerollUnlockedChallengeCards(
   cards: JamCard[],
   mode: ChallengeMode,

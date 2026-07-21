@@ -4,6 +4,7 @@ import { cards } from "../data/cards";
 import {
   createDrawnChallengeCards,
   drawChallengeCards,
+  rerollChallengeCard,
   rerollUnlockedChallengeCards,
 } from "./challenge";
 import type { ChallengeMode, DrawnChallengeCard, JamCard } from "../types";
@@ -33,6 +34,27 @@ describe("drawChallengeCards", () => {
     const ids = challengeCards.map((card) => card.id);
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("rerollChallengeCard", () => {
+  it("rerolls one card while preserving the other cards", () => {
+    const currentCards = createDrawnChallengeCards(
+      drawChallengeCards(cards, tinyChallengeMode, () => 0),
+    );
+    const rerolledCards = rerollChallengeCard(
+      cards,
+      tinyChallengeMode,
+      currentCards,
+      currentCards[1].card.id,
+      () => 0.99,
+    );
+
+    expect(rerolledCards[0]).toEqual(currentCards[0]);
+    expect(rerolledCards[2]).toEqual(currentCards[2]);
+    expect(rerolledCards[3]).toEqual(currentCards[3]);
+    expect(rerolledCards[1].card.id).not.toBe(currentCards[1].card.id);
+    expect(rerolledCards[1].locked).toBe(false);
   });
 });
 
