@@ -12,10 +12,10 @@ This captures the core promise: constraints are not the end goal. They are the m
 
 JamCards should become a public, card-first website where the current challenge is the main event.
 
-The product is no longer only a same-browser personal prototype. The important use case is:
+The important use case is:
 
 * the owner signs in;
-* the owner generates, deals, locks, and re-deals cards;
+* the owner deals, locks, and re-deals cards;
 * the current challenge is saved to proper persistent storage;
 * the current challenge can be viewed from phone, tablet, desktop, or a shared public link;
 * visitors can view the current challenge in read-only mode;
@@ -50,17 +50,78 @@ The target experience should feel like handling physical cards on a table.
 Desired sequence:
 
 1. The page loads with a tabletop-like background.
-2. Cards are dealt face down into the main area.
-3. Cards flip over one at a time to reveal their constraints.
-4. Locking a card gives clear tactile feedback.
-5. Re-dealing a card sends the current card to a discard pile.
-6. A replacement card is dealt face down and then revealed.
-7. Re-dealing unlocked cards does this for each unlocked card.
-8. Finalising the challenge gives a satisfying completion animation.
+2. Category decks are visible on the table.
+3. Cards are dealt face down into the challenge area.
+4. Cards flip over one at a time to reveal their constraints.
+5. Locking a card gives clear tactile feedback.
+6. Re-dealing a card sends the current card to a discard pile.
+7. A replacement card is dealt face down and then revealed.
+8. Re-dealing unlocked cards does this for each unlocked card.
+9. Finalising the challenge gives a satisfying completion animation.
 
 The first implementation can use placeholder card art, CSS texture, and simple animation. Later, custom art and card templates can replace the placeholders.
 
 The interface must remain usable if animation is reduced or disabled.
+
+## Category Decks And Challenge Recipes
+
+JamCards should visually represent each category as its own deck on the table.
+
+Examples:
+
+* Scope deck;
+* Interaction deck;
+* Visual deck;
+* Structure deck;
+* Theme deck;
+* Design Lens deck;
+* Audio deck;
+* Technology deck;
+* Time deck.
+
+Challenge modes should be treated as recipes for which decks are present and how many cards are dealt from each deck.
+
+Examples:
+
+* Tiny Challenge: one Scope, one Interaction, one Visual, one Time;
+* a visual-heavy challenge: two Visual, one Interaction, one Time;
+* a focused challenge: the owner chooses two decks and deals from those;
+* custom challenge: the owner chooses which decks are included.
+
+The interface should show the selected decks on the table. Dealing a card should feel like taking the top card from that category deck, moving it into the challenge area face down, and flipping it over.
+
+The safe default should be one card per deck because multiple cards from the same category can contradict each other. Multiple cards from one deck can still be supported by specific challenge recipes later, but should either use carefully curated compatible cards or conflict metadata. Do not build sophisticated conflict resolution until a real mode needs it.
+
+Timer cards should be optional in custom challenges. Some challenges may intentionally have no time limit.
+
+## Challenge Timer
+
+Time cards should drive an optional challenge timer.
+
+The timer should not be a generic stopwatch. It should be derived from the dealt Time card and saved with the challenge.
+
+Recommended behavior:
+
+1. Time cards define a duration in metadata.
+2. The owner selects a start datetime.
+3. The end datetime is calculated from the card duration.
+4. The countdown starts automatically when the start datetime is reached.
+5. Visitors can see the countdown in read-only mode.
+6. The owner can adjust or clear the timer if needed.
+
+The timer should sit above the cards and eventually look like a stylised flip clock. The first implementation can be a plain countdown; the flip-clock animation can be layered on afterward.
+
+Time cards must still follow the one-card-one-constraint rule. For example, `One weekend, twelve hours maximum` mixes two constraints and should be split into separate cards such as `One weekend` and `Twelve focused working hours`.
+
+Future persisted timer shape:
+
+```ts
+interface ChallengeTimer {
+  startsAt: string;
+  endsAt: string;
+  durationHours: number;
+}
+```
 
 ## Persistence And Sharing
 
@@ -110,6 +171,11 @@ interface PersistedChallenge {
     locked: boolean;
     position: number;
   }>;
+  timer?: {
+    startsAt: string;
+    endsAt: string;
+    durationHours: number;
+  };
   status: "draft" | "current" | "archived";
   createdAt: string;
   updatedAt: string;
@@ -135,4 +201,3 @@ These are still later product phases, not the immediate build target:
 * game submission galleries.
 
 The near-term product should focus on making the owner-controlled current challenge page excellent.
-

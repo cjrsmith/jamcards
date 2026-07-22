@@ -10,7 +10,7 @@ export default async function Home() {
 
   const query = supabase
     .from("challenges")
-    .select("cards")
+    .select("cards, slug")
     .eq("status", "current")
     .limit(1);
 
@@ -22,6 +22,7 @@ export default async function Home() {
     <JamCardsTable
       initialChallengeCards={fromPersistedChallengeCards(currentChallenge?.cards)}
       isOwner={Boolean(user)}
+      publicSlug={currentChallenge?.slug ?? null}
     />
   );
 }

@@ -28,9 +28,10 @@ const categoryLabels: Record<CardCategory, string> = {
 interface JamCardsTableProps {
   initialChallengeCards: DrawnChallengeCard[];
   isOwner: boolean;
+  publicSlug: string | null;
 }
 
-export function JamCardsTable({ initialChallengeCards, isOwner }: JamCardsTableProps) {
+export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: JamCardsTableProps) {
   const [challengeCards, setChallengeCards] = useState(initialChallengeCards);
   const [statusMessage, setStatusMessage] = useState(
     initialChallengeCards.length > 0
@@ -65,6 +66,20 @@ export function JamCardsTable({ initialChallengeCards, isOwner }: JamCardsTableP
       setStatusMessage("Challenge copied.");
     } catch {
       setStatusMessage("Copy failed. Select and copy the cards manually.");
+    }
+  }
+
+  async function copyPublicLink() {
+    if (!publicSlug) {
+      setStatusMessage("Deal a challenge before copying a public link.");
+      return;
+    }
+
+    try {
+      await window.navigator.clipboard.writeText(`${window.location.origin}/challenge/${publicSlug}`);
+      setStatusMessage("Public challenge link copied.");
+    } catch {
+      setStatusMessage("Copy failed. Copy the page URL manually.");
     }
   }
 
@@ -161,6 +176,11 @@ export function JamCardsTable({ initialChallengeCards, isOwner }: JamCardsTableP
             <button className="secondary-action" type="button" onClick={copyChallenge}>
               Copy Challenge
             </button>
+            {publicSlug ? (
+              <button className="secondary-action" type="button" onClick={copyPublicLink}>
+                Copy Public Link
+              </button>
+            ) : null}
           </div>
 
           <p className="status" role="status" aria-live="polite">
