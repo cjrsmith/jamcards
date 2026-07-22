@@ -25,3 +25,6 @@ pnpm-debug.log*
 # tandem local state
 .tandem
 
+# supabase local state
+supabase/.temp
+

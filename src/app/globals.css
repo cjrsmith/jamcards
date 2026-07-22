@@ -312,6 +312,61 @@ h3 {
   color: #fffaf0;
 }
 
+.owner-shell {
+  display: grid;
+  min-height: 100vh;
+  padding: clamp(1.25rem, 4vw, 4rem);
+  place-items: center;
+}
+
+.owner-panel {
+  background:
+    linear-gradient(135deg, rgba(198, 69, 42, 0.1), transparent 42%),
+    var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow: 10px 10px 0 var(--shadow);
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.owner-panel h1 {
+  font-size: clamp(2.5rem, 7vw, 5rem);
+}
+
+.owner-form,
+.owner-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.owner-form label,
+.owner-note {
+  font-weight: 800;
+}
+
+.owner-form input {
+  background: #fffdf7;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  color: var(--foreground);
+  padding: 0.85rem 1rem;
+}
+
+.owner-form input:focus-visible,
+.owner-link:focus-visible {
+  outline: 4px solid #1f6feb;
+  outline-offset: 4px;
+}
+
+.owner-link {
+  color: var(--accent-dark);
+  font-weight: 800;
+  justify-self: start;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -350,7 +405,8 @@ h3 {
 
   .primary-action,
   .secondary-action,
-  .card-control {
+  .card-control,
+  .owner-form input {
     width: 100%;
   }
 
