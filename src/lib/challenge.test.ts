@@ -7,6 +7,7 @@ import {
   rerollChallengeCard,
   rerollUnlockedChallengeCards,
 } from "./challenge";
+import { createChallengeTimer, getChallengeDurationHours } from "./challengeTimer";
 import type { ChallengeMode, DrawnChallengeCard, JamCard } from "../types";
 
 describe("drawChallengeCards", () => {
@@ -109,3 +110,24 @@ describe("rerollUnlockedChallengeCards", () => {
   });
 });
 
+
+
+describe("challenge timers", () => {
+  it("gets duration metadata from the dealt time card", () => {
+    const challengeCards = createDrawnChallengeCards(
+      drawChallengeCards(cards, tinyChallengeMode, () => 0),
+    );
+
+    expect(getChallengeDurationHours(challengeCards)).toBe(2);
+  });
+
+  it("calculates the end time from a start time and duration", () => {
+    const timer = createChallengeTimer("2026-07-25T00:00:00.000Z", 48);
+
+    expect(timer).toEqual({
+      startsAt: "2026-07-25T00:00:00.000Z",
+      endsAt: "2026-07-27T00:00:00.000Z",
+      durationHours: 48,
+    });
+  });
+});

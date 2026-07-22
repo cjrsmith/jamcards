@@ -17,6 +17,7 @@ export interface Database {
           title: string;
           mode_id: string;
           cards: Json;
+          timer: Json | null;
           status: "draft" | "current" | "archived";
           created_at: string;
           updated_at: string;
@@ -28,6 +29,7 @@ export interface Database {
           title: string;
           mode_id: string;
           cards?: Json;
+          timer?: Json | null;
           status?: "draft" | "current" | "archived";
           created_at?: string;
           updated_at?: string;
@@ -39,6 +41,7 @@ export interface Database {
           title?: string;
           mode_id?: string;
           cards?: Json;
+          timer?: Json | null;
           status?: "draft" | "current" | "archived";
           created_at?: string;
           updated_at?: string;

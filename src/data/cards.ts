@@ -494,6 +494,7 @@ export const cards = [
     description: "Finish the challenge within one focused working hour, excluding breaks and interruptions.",
     difficulty: "hard",
     tags: ["time", "short", "old-card"],
+    timer: { durationHours: 1 },
     enabled: false,
   },
   {
@@ -503,6 +504,7 @@ export const cards = [
     description: "Finish the challenge within two focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "short", "finishable"],
+    timer: { durationHours: 2 },
     enabled: true,
   },
   {
@@ -512,6 +514,7 @@ export const cards = [
     description: "Finish the challenge within three focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "short", "old-card"],
+    timer: { durationHours: 3 },
     enabled: true,
   },
   {
@@ -521,6 +524,7 @@ export const cards = [
     description: "Finish the challenge within four focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "short", "finishable"],
+    timer: { durationHours: 4 },
     enabled: true,
   },
   {
@@ -530,6 +534,7 @@ export const cards = [
     description: "Finish the challenge within six focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "focused", "finishable"],
+    timer: { durationHours: 6 },
     enabled: true,
   },
   {
@@ -539,6 +544,7 @@ export const cards = [
     description: "Finish the challenge within eight focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "focused", "finishable"],
+    timer: { durationHours: 8 },
     enabled: true,
   },
   {
@@ -548,15 +554,17 @@ export const cards = [
     description: "Finish the challenge within twelve focused working hours, excluding breaks and interruptions.",
     difficulty: "easy",
     tags: ["time", "focused", "weekend"],
+    timer: { durationHours: 12 },
     enabled: true,
   },
   {
-    id: "time-one-weekend-twelve-hours",
+    id: "time-one-weekend",
     category: "time",
-    title: "One weekend, twelve hours maximum",
-    description: "Finish during one weekend while spending no more than twelve focused working hours.",
+    title: "One weekend",
+    description: "Finish the challenge within one weekend.",
     difficulty: "easy",
     tags: ["time", "weekend", "deadline"],
+    timer: { durationHours: 48 },
     enabled: true,
   },
   {
@@ -566,6 +574,7 @@ export const cards = [
     description: "Finish the challenge within twenty-four focused working hours, excluding breaks and interruptions.",
     difficulty: "medium",
     tags: ["time", "extended", "old-card"],
+    timer: { durationHours: 24 },
     enabled: false,
   },
   {
@@ -575,6 +584,7 @@ export const cards = [
     description: "Finish the challenge within forty-eight focused working hours, excluding breaks and interruptions.",
     difficulty: "hard",
     tags: ["time", "extended", "old-card"],
+    timer: { durationHours: 48 },
     enabled: false,
   },
   {
@@ -584,6 +594,7 @@ export const cards = [
     description: "Finish the challenge within one calendar week.",
     difficulty: "medium",
     tags: ["time", "calendar", "old-card"],
+    timer: { durationHours: 168 },
     enabled: false,
   },
   {
@@ -593,6 +604,7 @@ export const cards = [
     description: "Finish the challenge within two calendar weeks.",
     difficulty: "hard",
     tags: ["time", "calendar", "old-card"],
+    timer: { durationHours: 336 },
     enabled: false,
   },
 ] satisfies JamCard[];

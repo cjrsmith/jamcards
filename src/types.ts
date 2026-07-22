@@ -11,6 +11,10 @@ export type CardCategory =
   | "technology"
   | "time";
 
+export interface CardTimerMetadata {
+  durationHours: number;
+}
+
 export interface JamCard {
   id: string;
   category: CardCategory;
@@ -19,6 +23,7 @@ export interface JamCard {
   difficulty: CardDifficulty;
   tags?: string[];
   conflictsWith?: string[];
+  timer?: CardTimerMetadata;
   enabled: boolean;
 }
 
