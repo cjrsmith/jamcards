@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { archiveCurrentChallenge, saveCurrentChallenge } from "@/app/challenge-actions";
+import { useEffect, useState, useTransition } from "react";
+import { archiveCurrentChallenge, saveChallengeTimer, saveCurrentChallenge } from "@/app/challenge-actions";
 import { tinyChallengeMode } from "@/data/challengeModes";
 import { cards } from "@/data/cards";
 import {
@@ -10,6 +10,7 @@ import {
   rerollChallengeCard,
   rerollUnlockedChallengeCards,
 } from "@/lib/challenge";
+import { createChallengeTimer, getChallengeDurationHours, type ChallengeTimer } from "@/lib/challengeTimer";
 import { toPersistedChallengeCards } from "@/lib/persistedChallenge";
 import type { CardCategory, DrawnChallengeCard } from "@/types";
 
@@ -29,10 +30,13 @@ interface JamCardsTableProps {
   initialChallengeCards: DrawnChallengeCard[];
   isOwner: boolean;
   publicSlug: string | null;
+  initialTimer: ChallengeTimer | null;
 }
 
-export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: JamCardsTableProps) {
+export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug, initialTimer }: JamCardsTableProps) {
   const [challengeCards, setChallengeCards] = useState(initialChallengeCards);
+  const [challengeTimer, setChallengeTimer] = useState(initialTimer);
+  const [now, setNow] = useState<Date | null>(null);
   const [statusMessage, setStatusMessage] = useState(
     initialChallengeCards.length > 0
       ? "Current challenge loaded from JamCards."
@@ -40,9 +44,16 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
   );
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    setNow(new Date());
+    const intervalId = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   function dealTinyChallenge() {
     const nextCards = createDrawnChallengeCards(drawChallengeCards(cards, tinyChallengeMode));
     setChallengeCards(nextCards);
+    setChallengeTimer(null);
     persistChallenge(nextCards, "Tiny Challenge dealt and saved.");
   }
 
@@ -85,6 +96,7 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
 
   function resetChallenge() {
     setChallengeCards([]);
+    setChallengeTimer(null);
 
     if (!isOwner) {
       setStatusMessage("Only the owner can reset the challenge.");
@@ -93,6 +105,33 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
 
     startTransition(async () => {
       const result = await archiveCurrentChallenge();
+      setStatusMessage(result.message);
+    });
+  }
+
+  function setTimerStart(formData: FormData) {
+    const startsAt = String(formData.get("startsAt") || "");
+    const durationHours = getChallengeDurationHours(challengeCards);
+
+    if (!startsAt || !durationHours) {
+      setStatusMessage("Deal a Time card before setting a timer.");
+      return;
+    }
+
+    const nextTimer = createChallengeTimer(startsAt, durationHours);
+    setChallengeTimer(nextTimer);
+
+    startTransition(async () => {
+      const result = await saveChallengeTimer(nextTimer);
+      setStatusMessage(result.message);
+    });
+  }
+
+  function clearTimer() {
+    setChallengeTimer(null);
+
+    startTransition(async () => {
+      const result = await saveChallengeTimer(null);
       setStatusMessage(result.message);
     });
   }
@@ -122,6 +161,8 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
 
   const hasChallenge = challengeCards.length > 0;
   const allCardsLocked = hasChallenge && challengeCards.every((drawnCard) => drawnCard.locked);
+  const durationHours = getChallengeDurationHours(challengeCards);
+  const timerLabel = challengeTimer ? formatTimerLabel(challengeTimer, now) : null;
 
   return (
     <main className="shell">
@@ -155,6 +196,29 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
             <p className="eyebrow">Current Draw</p>
             <h2 id="challenge-title">{tinyChallengeMode.name}</h2>
             <p>{tinyChallengeMode.description}</p>
+          </div>
+
+          <div className="timer-panel" aria-label="Challenge timer">
+            <p className="eyebrow">Challenge Timer</p>
+            {timerLabel ? (
+              <p className="timer-readout">{timerLabel}</p>
+            ) : (
+              <p className="timer-readout">No timer set</p>
+            )}
+            {isOwner ? (
+              <form className="timer-form" action={setTimerStart}>
+                <label htmlFor="startsAt">Start datetime</label>
+                <input id="startsAt" name="startsAt" type="datetime-local" disabled={!durationHours || isPending} />
+                <button className="secondary-action" type="submit" disabled={!durationHours || isPending}>
+                  Set Timer
+                </button>
+                {challengeTimer ? (
+                  <button className="secondary-action" type="button" disabled={isPending} onClick={clearTimer}>
+                    Clear Timer
+                  </button>
+                ) : null}
+              </form>
+            ) : null}
           </div>
 
           <div className="challenge-actions" role="group" aria-label="Challenge actions">
@@ -242,6 +306,41 @@ export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug }: Ja
       )}
     </main>
   );
+}
+
+function formatTimerLabel(timer: ChallengeTimer, now: Date | null) {
+  if (!now) {
+    return "Timer set";
+  }
+
+  const startsAt = new Date(timer.startsAt);
+  const endsAt = new Date(timer.endsAt);
+
+  if (now < startsAt) {
+    return `Starts in ${formatDuration(startsAt.getTime() - now.getTime())}`;
+  }
+
+  if (now >= endsAt) {
+    return "Challenge ended";
+  }
+
+  return `Time remaining ${formatDuration(endsAt.getTime() - now.getTime())}`;
+}
+
+function formatDuration(milliseconds: number) {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days > 0) {
+    return `${days}d ${hours}h ${minutes}m`;
+  }
+
+  return `${hours.toString().padStart(2, "0")}:${minutes
+    .toString()
+    .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 }
 
 function formatChallengeText(challengeCards: DrawnChallengeCard[]): string {

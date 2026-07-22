@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { tinyChallengeMode } from "@/data/challengeModes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/database.types";
+import type { ChallengeTimer } from "@/lib/challengeTimer";
 import type { PersistedChallengeCard } from "@/lib/persistedChallenge";
 
 const currentChallengeTitle = "Current Tiny Challenge";
@@ -51,6 +52,32 @@ export async function saveCurrentChallenge(challengeCards: PersistedChallengeCar
 
   revalidatePath("/");
   return { ok: true, message: "Current challenge saved." };
+}
+
+
+export async function saveChallengeTimer(timer: ChallengeTimer | null) {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return { ok: false, message: "Sign in to save the challenge timer." };
+  }
+
+  const { error } = await supabase
+    .from("challenges")
+    .update({ timer: timer as unknown as Json | null })
+    .eq("owner_id", user.id)
+    .eq("status", "current");
+
+  if (error) {
+    return { ok: false, message: error.message };
+  }
+
+  revalidatePath("/");
+  return { ok: true, message: timer ? "Challenge timer saved." : "Challenge timer cleared." };
 }
 
 export async function archiveCurrentChallenge() {

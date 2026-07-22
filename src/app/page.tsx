@@ -1,4 +1,5 @@
 import { JamCardsTable } from "@/components/JamCardsTable";
+import { parseChallengeTimer } from "@/lib/challengeTimer";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,7 +11,7 @@ export default async function Home() {
 
   const query = supabase
     .from("challenges")
-    .select("cards, slug")
+    .select("cards, slug, timer")
     .eq("status", "current")
     .limit(1);
 
@@ -23,6 +24,7 @@ export default async function Home() {
       initialChallengeCards={fromPersistedChallengeCards(currentChallenge?.cards)}
       isOwner={Boolean(user)}
       publicSlug={currentChallenge?.slug ?? null}
+      initialTimer={parseChallengeTimer(currentChallenge?.timer)}
     />
   );
 }

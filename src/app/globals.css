@@ -248,6 +248,49 @@ h3 {
   padding: 0.6rem 0.9rem;
 }
 
+.timer-panel {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 6px 6px 0 var(--shadow);
+  display: grid;
+  gap: 0.75rem;
+  max-width: 42rem;
+  padding: 1rem;
+}
+
+.timer-readout {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 6vw, 4rem);
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+  margin-bottom: 0;
+}
+
+.timer-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.timer-form label {
+  align-self: center;
+  font-weight: 800;
+}
+
+.timer-form input {
+  background: #fffdf7;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  color: var(--foreground);
+  padding: 0.75rem 1rem;
+}
+
+.timer-form input:focus-visible {
+  outline: 4px solid #1f6feb;
+  outline-offset: 4px;
+}
+
 .card-grid {
   display: grid;
   gap: 1.15rem;
@@ -406,7 +449,8 @@ h3 {
   .primary-action,
   .secondary-action,
   .card-control,
-  .owner-form input {
+  .owner-form input,
+  .timer-form input {
     width: 100%;
   }
 
