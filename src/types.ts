@@ -32,6 +32,19 @@ export interface DrawnChallengeCard {
   locked: boolean;
 }
 
+export interface ChallengeCardSlot {
+  position: number;
+  category: CardCategory;
+  card: JamCard | null;
+  revealed: boolean;
+  concealed?: boolean;
+}
+
+export interface DiscardedChallengeCard {
+  position: number;
+  card: JamCard;
+}
+
 export interface ChallengeModeDraw {
   category: CardCategory;
   count: number;
@@ -42,5 +55,8 @@ export interface ChallengeMode {
   id: string;
   name: string;
   description: string;
+  rerollsAllowed: number;
   draws: ChallengeModeDraw[];
 }
+
+export type ChallengeStatus = "draft" | "current" | "finalised" | "archived";

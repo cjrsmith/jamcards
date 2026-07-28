@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { cards } from "@/data/cards";
+import {
+  fromPersistedChallengeCards,
+  fromPersistedDiscardedCards,
+  toPersistedChallengeCards,
+  toPersistedDiscardedCards,
+} from "./persistedChallenge";
+import type { ChallengeCardSlot, DiscardedChallengeCard } from "@/types";
+
+describe("persisted Jam cards", () => {
+  it("loads legacy cards face up", () => {
+    const scopeCard = cards.find((card) => card.category === "scope")!;
+    const interactionCard = cards.find((card) => card.category === "interaction")!;
+    const visualCard = cards.find((card) => card.category === "visual")!;
+    const timeCard = cards.find((card) => card.category === "time")!;
+    const slots = fromPersistedChallengeCards([
+      { cardId: timeCard.id, locked: false, position: 3 },
+      { cardId: scopeCard.id, locked: false, position: 0 },
+      { cardId: visualCard.id, locked: true, position: 2 },
+      { cardId: interactionCard.id, locked: false, position: 1 },
+    ]);
+
+    expect(slots.map((slot) => slot.revealed)).toEqual([true, true, true, true]);
+    expect(slots.map((slot) => slot.card?.id)).toEqual([
+      scopeCard.id,
+      interactionCard.id,
+      visualCard.id,
+      timeCard.id,
+    ]);
+  });
+
+  it("round trips hidden and empty slots", () => {
+    const scopeCard = cards.find((card) => card.category === "scope")!;
+    const slots: ChallengeCardSlot[] = [
+      { position: 0, category: "scope", card: scopeCard, revealed: false },
+      { position: 1, category: "interaction", card: null, revealed: false },
+      { position: 2, category: "visual", card: cards.find((card) => card.category === "visual")!, revealed: true },
+      { position: 3, category: "time", card: cards.find((card) => card.category === "time")!, revealed: false },
+    ];
+
+    const restored = fromPersistedChallengeCards(toPersistedChallengeCards(slots));
+
+    expect(restored.map((slot) => ({
+      position: slot.position,
+      cardId: slot.card?.id ?? null,
+      revealed: slot.revealed,
+    }))).toEqual(slots.map((slot) => ({
+      position: slot.position,
+      cardId: slot.card?.id ?? null,
+      revealed: slot.revealed,
+    })));
+  });
+
+  it("round trips discard history", () => {
+    const discardedCards: DiscardedChallengeCard[] = [
+      { position: 1, card: cards.find((card) => card.category === "interaction")! },
+      { position: 3, card: cards.find((card) => card.category === "time")! },
+    ];
+
+    const restored = fromPersistedDiscardedCards(
+      toPersistedDiscardedCards(discardedCards),
+    );
+
+    expect(restored.map((entry) => ({ position: entry.position, cardId: entry.card.id }))).toEqual(
+      discardedCards.map((entry) => ({ position: entry.position, cardId: entry.card.id })),
+    );
+  });
+});

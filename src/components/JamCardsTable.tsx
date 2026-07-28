@@ -1,353 +1,558 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { archiveCurrentChallenge, saveChallengeTimer, saveCurrentChallenge } from "@/app/challenge-actions";
-import { tinyChallengeMode } from "@/data/challengeModes";
-import { cards } from "@/data/cards";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
-  createDrawnChallengeCards,
-  drawChallengeCards,
-  rerollChallengeCard,
-  rerollUnlockedChallengeCards,
-} from "@/lib/challenge";
-import { createChallengeTimer, getChallengeDurationHours, type ChallengeTimer } from "@/lib/challengeTimer";
-import { toPersistedChallengeCards } from "@/lib/persistedChallenge";
-import type { CardCategory, DrawnChallengeCard } from "@/types";
+  archiveCurrentChallenge,
+  dealReplacementCard,
+  dealTinyJam,
+  discardChallengeCard,
+  finaliseCurrentChallenge,
+  revealAllChallengeCards,
+  revealChallengeCard,
+  saveChallengeTimer,
+} from "@/app/challenge-actions";
+import { CategoryDeck } from "@/components/CategoryDeck";
+import { JamFlipClock } from "@/components/JamFlipClock";
+import { PhysicalJamCard } from "@/components/PhysicalJamCard";
+import { categoryLabels } from "@/data/cardCategories";
+import { tinyChallengeMode } from "@/data/challengeModes";
+import { getChallengeSlotCategories } from "@/lib/challenge";
+import type { ChallengeTimer } from "@/lib/challengeTimer";
+import type {
+  ChallengeCardSlot,
+  ChallengeStatus,
+  DiscardedChallengeCard,
+} from "@/types";
 
-const categoryLabels: Record<CardCategory, string> = {
-  scope: "Scope",
-  interaction: "Interaction",
-  visual: "Visual",
-  structure: "Structure",
-  theme: "Theme",
-  "design-lens": "Design Lens",
-  audio: "Audio",
-  technology: "Technology",
-  time: "Time",
-};
+type JamMutationResult = Awaited<ReturnType<typeof dealTinyJam>>;
 
 interface JamCardsTableProps {
-  initialChallengeCards: DrawnChallengeCard[];
-  isOwner: boolean;
+  initialSlots: ChallengeCardSlot[];
+  initialDiscardedCards: DiscardedChallengeCard[];
+  canEdit: boolean;
   publicSlug: string | null;
   initialTimer: ChallengeTimer | null;
+  initialStatus: ChallengeStatus | null;
+  initialDiscardsRemaining: number;
+  initialVersion: number;
+  initialNow: string;
+  view: "home" | "concoct" | "public";
 }
 
-export function JamCardsTable({ initialChallengeCards, isOwner, publicSlug, initialTimer }: JamCardsTableProps) {
-  const [challengeCards, setChallengeCards] = useState(initialChallengeCards);
+export function JamCardsTable({
+  initialSlots,
+  initialDiscardedCards,
+  canEdit,
+  publicSlug: initialPublicSlug,
+  initialTimer,
+  initialStatus,
+  initialDiscardsRemaining,
+  initialVersion,
+  initialNow,
+  view,
+}: JamCardsTableProps) {
+  const [slots, setSlots] = useState(initialSlots);
+  const [discardedCards, setDiscardedCards] = useState(initialDiscardedCards);
   const [challengeTimer, setChallengeTimer] = useState(initialTimer);
-  const [now, setNow] = useState<Date | null>(null);
-  const [statusMessage, setStatusMessage] = useState(
-    initialChallengeCards.length > 0
-      ? "Current challenge loaded from JamCards."
-      : "No current challenge has been dealt yet.",
-  );
+  const [challengeStatus, setChallengeStatus] = useState<ChallengeStatus | null>(initialStatus);
+  const [discardsRemaining, setDiscardsRemaining] = useState(initialDiscardsRemaining);
+  const [publicSlug, setPublicSlug] = useState(initialPublicSlug);
+  const [jamVersion, setJamVersion] = useState(initialVersion);
+  const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [scheduledStartInput, setScheduledStartInput] = useState("");
+  const [now, setNow] = useState(() => new Date(initialNow));
   const [isPending, startTransition] = useTransition();
+  const revealRefreshAttempts = useRef<Record<string, number>>({});
+  const router = useRouter();
 
   useEffect(() => {
-    setNow(new Date());
     const intervalId = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(intervalId);
   }, []);
 
-  function dealTinyChallenge() {
-    const nextCards = createDrawnChallengeCards(drawChallengeCards(cards, tinyChallengeMode));
-    setChallengeCards(nextCards);
-    setChallengeTimer(null);
-    persistChallenge(nextCards, "Tiny Challenge dealt and saved.");
+  useEffect(() => {
+    setSlots(initialSlots);
+    setDiscardedCards(initialDiscardedCards);
+    setChallengeTimer(initialTimer);
+    setChallengeStatus(initialStatus);
+    setDiscardsRemaining(initialDiscardsRemaining);
+    setPublicSlug(initialPublicSlug);
+    setJamVersion(initialVersion);
+  }, [
+    initialDiscardedCards,
+    initialDiscardsRemaining,
+    initialPublicSlug,
+    initialSlots,
+    initialStatus,
+    initialTimer,
+    initialVersion,
+  ]);
+
+  useEffect(() => {
+    setScheduledStartInput(
+      challengeTimer ? toDateTimeLocal(challengeTimer.startsAt) : "",
+    );
+  }, [challengeTimer]);
+
+  useEffect(() => {
+    if (!challengeTimer || !publicSlug || !slots.some((slot) => slot.concealed)) {
+      return;
+    }
+
+    const refreshKey = `${publicSlug}:${jamVersion}:${challengeTimer.startsAt}`;
+    let timeoutId: number | undefined;
+    let cancelled = false;
+
+    function refreshAtStart() {
+      if (cancelled) {
+        return;
+      }
+
+      const remaining = new Date(challengeTimer!.startsAt).getTime() - Date.now();
+
+      if (remaining > 0) {
+        timeoutId = window.setTimeout(refreshAtStart, Math.min(remaining + 250, 2_147_000_000));
+        return;
+      }
+
+      const attempts = revealRefreshAttempts.current[refreshKey] ?? 0;
+
+      if (attempts >= 6) {
+        return;
+      }
+
+      timeoutId = window.setTimeout(() => {
+        revealRefreshAttempts.current[refreshKey] = attempts + 1;
+        router.refresh();
+      }, attempts === 0 ? 0 : 5000);
+    }
+
+    refreshAtStart();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [challengeTimer, jamVersion, publicSlug, router, slots]);
+
+  const hasJam = slots.length > 0;
+  const canMutate = canEdit && hasJam && challengeStatus === "current";
+  const startsAt = challengeTimer ? new Date(challengeTimer.startsAt) : null;
+  const forceReveal =
+    challengeStatus === "finalised" &&
+    (!startsAt || now >= startsAt);
+  const hasHiddenCards = slots.some((slot) => slot.card && !slot.revealed);
+  const timeSlot = slots.find((slot) => slot.category === "time");
+  const categories = hasJam
+    ? slots.map((slot) => slot.category)
+    : getChallengeSlotCategories(tinyChallengeMode);
+  const jamState = getJamState(challengeStatus, challengeTimer, now);
+
+  function performMutation(
+    mutation: () => Promise<JamMutationResult>,
+    clearSelection = true,
+    onSuccess?: (result: Extract<JamMutationResult, { ok: true }>) => void,
+  ) {
+    startTransition(async () => {
+      try {
+        const result = await mutation();
+
+        if (result.ok && result.slots && result.discardedCards && result.status && result.slug !== null && result.version !== null && result.discardsRemaining !== null) {
+          setSlots(result.slots);
+          setDiscardedCards(result.discardedCards);
+          setDiscardsRemaining(result.discardsRemaining);
+          setChallengeTimer(result.timer);
+          setChallengeStatus(result.status);
+          setPublicSlug(result.slug);
+          setJamVersion(result.version);
+
+          if (clearSelection) {
+            setSelectedPosition(null);
+          }
+
+          onSuccess?.(result);
+        }
+
+        setStatusMessage(result.message);
+      } catch {
+        setStatusMessage("The Jam could not be updated. Please try again.");
+      }
+    });
   }
 
-  function reDealCard(cardId: string) {
-    const nextCards = rerollChallengeCard(cards, tinyChallengeMode, challengeCards, cardId);
-    setChallengeCards(nextCards);
-    persistChallenge(nextCards, "Card re-dealt and saved.");
+  function setTimerStart() {
+    const localStart = new Date(scheduledStartInput);
+
+    if (!scheduledStartInput || Number.isNaN(localStart.getTime())) {
+      setStatusMessage("Choose a valid start date and time.");
+      return;
+    }
+
+    performMutation(() => saveChallengeTimer(localStart.toISOString(), jamVersion));
   }
 
-  function reDealUnlockedCards() {
-    const nextCards = rerollUnlockedChallengeCards(cards, tinyChallengeMode, challengeCards);
-    setChallengeCards(nextCards);
-    persistChallenge(nextCards, "Unlocked cards re-dealt and saved.");
+  function selectCard(position: number) {
+    if (!canMutate) {
+      return;
+    }
+
+    setSelectedPosition((current) => (current === position ? null : position));
   }
 
-  async function copyChallenge() {
-    const challengeText = formatChallengeText(challengeCards);
+  function dealFromDeck(position: number) {
+    performMutation(
+      () => dealReplacementCard(position, jamVersion),
+      true,
+      () => window.requestAnimationFrame(() => {
+        document.getElementById(`card-trigger-${position}`)?.focus();
+      }),
+    );
+  }
+
+  function lockInJam() {
+    const action = challengeTimer && new Date(challengeTimer.startsAt) > new Date()
+      ? "Schedule this Jam? Its cards cannot be changed afterward."
+      : "Start this Jam? Its cards cannot be changed afterward.";
+
+    if (window.confirm(action)) {
+      performMutation(
+        () => finaliseCurrentChallenge(jamVersion),
+        true,
+        (result) => router.push(`/jam/${result.slug}`),
+      );
+    }
+  }
+
+  async function copyJam() {
+    const lines = slots.map((slot) => {
+      const label = categoryLabels[slot.category];
+
+      if (slot.concealed) {
+        return `${label}: Face down`;
+      }
+
+      if (!slot.card) {
+        return `${label}: No card`;
+      }
+
+      if (!slot.revealed && !forceReveal) {
+        return `${label}: Face down`;
+      }
+
+      return `${label}: ${slot.card.title} - ${slot.card.description}`;
+    });
 
     try {
-      await window.navigator.clipboard.writeText(challengeText);
-      setStatusMessage("Challenge copied.");
+      await window.navigator.clipboard.writeText([tinyChallengeMode.name, "", ...lines].join("\n"));
+      setStatusMessage("Jam copied.");
     } catch {
-      setStatusMessage("Copy failed. Select and copy the cards manually.");
+      setStatusMessage("Copy failed. Copy the cards manually.");
     }
   }
 
   async function copyPublicLink() {
     if (!publicSlug) {
-      setStatusMessage("Deal a challenge before copying a public link.");
       return;
     }
 
     try {
-      await window.navigator.clipboard.writeText(`${window.location.origin}/challenge/${publicSlug}`);
-      setStatusMessage("Public challenge link copied.");
+      await window.navigator.clipboard.writeText(`${window.location.origin}/jam/${publicSlug}`);
+      setStatusMessage("Public Jam link copied.");
     } catch {
       setStatusMessage("Copy failed. Copy the page URL manually.");
     }
   }
 
-  function resetChallenge() {
-    setChallengeCards([]);
-    setChallengeTimer(null);
+  if (!hasJam) {
+    return (
+      <main id="main-content" className="jam-screen jam-screen-empty">
+        <section className="empty-jam-stage" aria-labelledby="empty-jam-title">
+          <p className="stage-kicker">{view === "concoct" ? "Concoct" : "JamCards"}</p>
+          <h1 id="empty-jam-title">
+            {view === "concoct" ? "Concoct a Jam" : "No Jam is active."}
+          </h1>
+          {view === "concoct" ? (
+            <>
+              <div className="recipe-summary">
+                <strong>Tiny Jam</strong>
+                <span>4 cards · 3 discards</span>
+              </div>
+              <button
+                className="primary-action"
+                id="deal-jam-button"
+                type="button"
+                disabled={isPending}
+                onClick={() => performMutation(dealTinyJam)}
+              >
+                Deal
+              </button>
+            </>
+          ) : (
+            <a className="primary-action" href="/concoct">
+              Concoct a Jam
+            </a>
+          )}
+        </section>
 
-    if (!isOwner) {
-      setStatusMessage("Only the owner can reset the challenge.");
-      return;
-    }
+        {view === "concoct" ? (
+          <DeckDock categories={categories} slots={[]} disabled onDeal={dealFromDeck} />
+        ) : null}
 
-    startTransition(async () => {
-      const result = await archiveCurrentChallenge();
-      setStatusMessage(result.message);
-    });
-  }
-
-  function setTimerStart(formData: FormData) {
-    const startsAt = String(formData.get("startsAt") || "");
-    const durationHours = getChallengeDurationHours(challengeCards);
-
-    if (!startsAt || !durationHours) {
-      setStatusMessage("Deal a Time card before setting a timer.");
-      return;
-    }
-
-    const nextTimer = createChallengeTimer(startsAt, durationHours);
-    setChallengeTimer(nextTimer);
-
-    startTransition(async () => {
-      const result = await saveChallengeTimer(nextTimer);
-      setStatusMessage(result.message);
-    });
-  }
-
-  function clearTimer() {
-    setChallengeTimer(null);
-
-    startTransition(async () => {
-      const result = await saveChallengeTimer(null);
-      setStatusMessage(result.message);
-    });
-  }
-
-  function toggleCardLock(cardId: string) {
-    const nextCards = challengeCards.map((drawnCard) =>
-      drawnCard.card.id === cardId
-        ? { ...drawnCard, locked: !drawnCard.locked }
-        : drawnCard,
+        <p className="jam-message" role="status" aria-live="polite">
+          {isPending ? "Dealing Jam..." : statusMessage}
+        </p>
+      </main>
     );
-
-    setChallengeCards(nextCards);
-    persistChallenge(nextCards, "Card lock updated and saved.");
   }
-
-  function persistChallenge(nextCards: DrawnChallengeCard[], successMessage: string) {
-    if (!isOwner) {
-      setStatusMessage("Only the owner can change the current challenge.");
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await saveCurrentChallenge(toPersistedChallengeCards(nextCards));
-      setStatusMessage(result.ok ? successMessage : result.message);
-    });
-  }
-
-  const hasChallenge = challengeCards.length > 0;
-  const allCardsLocked = hasChallenge && challengeCards.every((drawnCard) => drawnCard.locked);
-  const durationHours = getChallengeDurationHours(challengeCards);
-  const timerLabel = challengeTimer ? formatTimerLabel(challengeTimer, now) : null;
 
   return (
-    <main className="shell">
-      <section className="hero" aria-labelledby="page-title">
-        <div className="hero-copy">
-          <p className="eyebrow">JamCards</p>
-          <h1 id="page-title">Draw constraints. Make a small game. Finish it.</h1>
-          <p className="lede">
-            JamCards helps game developers turn unlimited possibilities into finished games.
-          </p>
-          {isOwner ? (
-            <button className="primary-action" type="button" onClick={dealTinyChallenge} disabled={isPending}>
-              {hasChallenge ? "Deal a New Tiny Challenge" : "Deal a Tiny Challenge"}
-            </button>
-          ) : null}
-        </div>
+    <main id="main-content" className={`jam-screen jam-screen-${view}`}>
+      <section className="jam-stage" aria-labelledby="jam-title">
+        <header className="jam-heading">
+          <p className="stage-kicker">{jamState}</p>
+          <h1 id="jam-title">{tinyChallengeMode.name}</h1>
+        </header>
 
-        <div className="deck-preview" aria-hidden="true">
-          <div className="deck-card deck-card-back" />
-          <div className="deck-card deck-card-middle" />
-          <div className="deck-card deck-card-front">
-            <span>Tiny</span>
-            <strong>Challenge</strong>
-          </div>
-        </div>
-      </section>
+        {challengeTimer ? <JamFlipClock timer={challengeTimer} now={now} /> : null}
 
-      {hasChallenge ? (
-        <section className="challenge" aria-labelledby="challenge-title">
-          <div className="challenge-heading">
-            <p className="eyebrow">Current Draw</p>
-            <h2 id="challenge-title">{tinyChallengeMode.name}</h2>
-            <p>{tinyChallengeMode.description}</p>
-          </div>
+        <ol className="jam-hand" aria-label="Jam cards">
+          {slots.map((slot) => (
+            <PhysicalJamCard
+              key={slot.position}
+              slot={slot}
+              selected={selectedPosition === slot.position}
+              selectable={canMutate && Boolean(slot.card || slot.concealed)}
+              forceReveal={forceReveal}
+              onSelect={selectCard}
+            >
+              {slot.card && !slot.revealed ? (
+                <button
+                  className="tray-action"
+                  type="button"
+                  disabled={isPending}
+                  onClick={() =>
+                    performMutation(
+                      () => revealChallengeCard(slot.position, jamVersion),
+                      false,
+                      () => window.requestAnimationFrame(() => {
+                        document.getElementById(`card-trigger-${slot.position}`)?.focus();
+                      }),
+                    )
+                  }
+                >
+                  Reveal
+                </button>
+              ) : null}
+              {slot.card ? (
+                <button
+                  className="tray-action tray-action-danger"
+                  type="button"
+                  disabled={isPending || discardsRemaining <= 0}
+                  onClick={() =>
+                    performMutation(
+                      () => discardChallengeCard(slot.position, jamVersion),
+                      true,
+                      () => window.requestAnimationFrame(() => {
+                        document.getElementById(`deck-${slot.position}`)?.focus();
+                      }),
+                    )
+                  }
+                >
+                  Discard · {discardsRemaining} left
+                </button>
+              ) : null}
+            </PhysicalJamCard>
+          ))}
+        </ol>
 
-          <div className="timer-panel" aria-label="Challenge timer">
-            <p className="eyebrow">Challenge Timer</p>
-            {timerLabel ? (
-              <p className="timer-readout">{timerLabel}</p>
-            ) : (
-              <p className="timer-readout">No timer set</p>
-            )}
-            {isOwner ? (
-              <form className="timer-form" action={setTimerStart}>
-                <label htmlFor="startsAt">Start datetime</label>
-                <input id="startsAt" name="startsAt" type="datetime-local" disabled={!durationHours || isPending} />
-                <button className="secondary-action" type="submit" disabled={!durationHours || isPending}>
-                  Set Timer
+        {canMutate ? (
+          <div className="concoct-controls">
+            <div className="hand-controls">
+              <span>{discardsRemaining} discards left</span>
+              {hasHiddenCards ? (
+                <button
+                  className="text-action"
+                  type="button"
+                  disabled={isPending}
+                  onClick={() =>
+                    performMutation(
+                      () => revealAllChallengeCards(jamVersion),
+                      true,
+                      () => window.requestAnimationFrame(() => {
+                        document.getElementById("card-trigger-0")?.focus();
+                      }),
+                    )
+                  }
+                >
+                  Reveal all
+                </button>
+              ) : null}
+            </div>
+
+            {timeSlot?.card ? (
+              <form className="schedule-form" action={setTimerStart}>
+                <label htmlFor="startsAt">Start date and time</label>
+                <input
+                  id="startsAt"
+                  name="startsAt"
+                  type="datetime-local"
+                  value={scheduledStartInput}
+                  disabled={isPending}
+                  onChange={(event) => setScheduledStartInput(event.target.value)}
+                />
+                <button className="secondary-action" type="submit" disabled={isPending}>
+                  {challengeTimer ? "Update start" : "Set start"}
                 </button>
                 {challengeTimer ? (
-                  <button className="secondary-action" type="button" disabled={isPending} onClick={clearTimer}>
-                    Clear Timer
+                  <button
+                    className="text-action"
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => performMutation(() => saveChallengeTimer(null, jamVersion))}
+                  >
+                    Clear
                   </button>
                 ) : null}
               </form>
             ) : null}
-          </div>
 
-          <div className="challenge-actions" role="group" aria-label="Challenge actions">
-            {isOwner ? (
-              <>
-                <button
-                  className="secondary-action"
-                  type="button"
-                  disabled={allCardsLocked || isPending}
-                  onClick={reDealUnlockedCards}
-                >
-                  Re-deal Unlocked
-                </button>
-                <button className="secondary-action" type="button" disabled={isPending} onClick={resetChallenge}>
-                  Reset
-                </button>
-              </>
-            ) : null}
-            <button className="secondary-action" type="button" onClick={copyChallenge}>
-              Copy Challenge
-            </button>
-            {publicSlug ? (
-              <button className="secondary-action" type="button" onClick={copyPublicLink}>
-                Copy Public Link
+            <div className="commit-controls">
+              <button className="primary-action" type="button" disabled={isPending} onClick={lockInJam}>
+                {challengeTimer && new Date(challengeTimer.startsAt) > new Date()
+                  ? "Schedule Jam"
+                  : "Start Jam"}
               </button>
-            ) : null}
+              <button
+                className="text-action text-action-danger"
+                type="button"
+                disabled={isPending}
+                onClick={() =>
+                  performMutation(
+                    () => archiveCurrentChallenge(jamVersion),
+                    true,
+                    () => {
+                      setSlots([]);
+                      setDiscardedCards([]);
+                      setChallengeTimer(null);
+                      setChallengeStatus(null);
+                      setDiscardsRemaining(0);
+                      setPublicSlug(null);
+                      setJamVersion(0);
+                      window.requestAnimationFrame(() => {
+                        document.getElementById("deal-jam-button")?.focus();
+                      });
+                    },
+                  )
+                }
+              >
+                Discard Jam
+              </button>
+            </div>
           </div>
+        ) : null}
 
-          <p className="status" role="status" aria-live="polite">
-            {isPending ? "Saving challenge..." : statusMessage}
-          </p>
+        <div className="jam-utilities">
+          <button className="text-action" type="button" onClick={copyJam}>
+            Copy Jam
+          </button>
+          {publicSlug ? (
+            <button className="text-action" type="button" onClick={copyPublicLink}>
+              Copy link
+            </button>
+          ) : null}
+          {view === "home" && challengeStatus === "current" ? (
+            <a className="text-action" href="/concoct">
+              Continue in Concoct
+            </a>
+          ) : null}
+        </div>
+      </section>
 
-          <div className="card-grid" aria-label="Generated challenge cards">
-            {challengeCards.map((drawnCard) => (
-              <article className="jam-card" key={drawnCard.card.id}>
-                <div className="card-topline">
-                  <span>{categoryLabels[drawnCard.card.category]}</span>
-                  <span>{drawnCard.card.difficulty}</span>
-                </div>
-                <h3>{drawnCard.card.title}</h3>
-                <p>{drawnCard.card.description}</p>
-                {isOwner ? (
-                  <div
-                    className="card-actions"
-                    role="group"
-                    aria-label={`${drawnCard.card.title} actions`}
-                  >
-                    <button
-                      className="card-control"
-                      type="button"
-                      disabled={isPending}
-                      aria-label={`Re-deal ${drawnCard.card.title}`}
-                      onClick={() => reDealCard(drawnCard.card.id)}
-                    >
-                      Re-deal
-                    </button>
-                    <button
-                      className="card-control"
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={drawnCard.locked}
-                      aria-label={`${drawnCard.locked ? "Unlock" : "Lock"} ${drawnCard.card.title}`}
-                      onClick={() => toggleCardLock(drawnCard.card.id)}
-                    >
-                      {drawnCard.locked ? "Locked" : "Lock"}
-                    </button>
-                  </div>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <section className="challenge" aria-labelledby="empty-title">
-          <div className="challenge-heading">
-            <p className="eyebrow">Current Draw</p>
-            <h2 id="empty-title">No challenge dealt yet.</h2>
-            <p>
-              {isOwner
-                ? "Deal a Tiny Challenge to publish the current cards."
-                : "The current JamCards challenge will appear here once it has been dealt."}
-            </p>
-          </div>
-        </section>
-      )}
+      {view === "concoct" && canMutate ? (
+        <DeckDock categories={categories} slots={slots} disabled={isPending} onDeal={dealFromDeck} />
+      ) : null}
+
+      <p className="jam-message" role="status" aria-live="polite">
+        {isPending ? "Saving..." : statusMessage}
+      </p>
+
+      <span className="discard-count" aria-hidden="true">
+        {discardedCards.length > 0 ? `${discardedCards.length} discarded` : ""}
+      </span>
     </main>
   );
 }
 
-function formatTimerLabel(timer: ChallengeTimer, now: Date | null) {
-  if (!now) {
-    return "Timer set";
-  }
+function DeckDock({
+  categories,
+  slots,
+  disabled,
+  onDeal,
+}: {
+  categories: ChallengeCardSlot["category"][];
+  slots: ChallengeCardSlot[];
+  disabled: boolean;
+  onDeal: (position: number) => void;
+}) {
+  return (
+    <section className="deck-dock" aria-labelledby="deck-dock-title">
+      <h2 id="deck-dock-title">Decks</h2>
+      <ul className="deck-row">
+        {categories.map((category, position) => {
+          const slot = slots.find((candidate) => candidate.position === position);
+          const enabled = !disabled && Boolean(slot && !slot.card && !slot.concealed);
 
-  const startsAt = new Date(timer.startsAt);
-  const endsAt = new Date(timer.endsAt);
-
-  if (now < startsAt) {
-    return `Starts in ${formatDuration(startsAt.getTime() - now.getTime())}`;
-  }
-
-  if (now >= endsAt) {
-    return "Challenge ended";
-  }
-
-  return `Time remaining ${formatDuration(endsAt.getTime() - now.getTime())}`;
-}
-
-function formatDuration(milliseconds: number) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  if (days > 0) {
-    return `${days}d ${hours}h ${minutes}m`;
-  }
-
-  return `${hours.toString().padStart(2, "0")}:${minutes
-    .toString()
-    .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-}
-
-function formatChallengeText(challengeCards: DrawnChallengeCard[]): string {
-  const cardLines = challengeCards.map(
-    (drawnCard) =>
-      `${categoryLabels[drawnCard.card.category]}: ${drawnCard.card.title} - ${drawnCard.card.description}`,
+          return (
+            <CategoryDeck
+              key={`${category}-${position}`}
+              category={category}
+              position={position}
+              enabled={enabled}
+              onDeal={() => onDeal(position)}
+            />
+          );
+        })}
+      </ul>
+    </section>
   );
+}
 
-  return [`${tinyChallengeMode.name}`, "", ...cardLines].join("\n");
+function getJamState(
+  status: ChallengeStatus | null,
+  timer: ChallengeTimer | null,
+  now: Date,
+) {
+  if (status === "current") {
+    return "Concocting";
+  }
+
+  if (status !== "finalised") {
+    return "JamCards";
+  }
+
+  if (!timer) {
+    return "Active Jam";
+  }
+
+  const currentTime = now;
+
+  if (currentTime < new Date(timer.startsAt)) {
+    return "Scheduled Jam";
+  }
+
+  if (currentTime >= new Date(timer.endsAt)) {
+    return "Time expired";
+  }
+
+  return "Active Jam";
+}
+
+function toDateTimeLocal(value: string) {
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }

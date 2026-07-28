@@ -2,202 +2,185 @@
 
 ## Positioning
 
-Working tagline:
+JamCards is a card-first game-making challenge system. It helps game developers turn unlimited possibilities into finished games by dealing a compact set of constraints.
 
-> JamCards helps game developers turn unlimited possibilities into finished games.
+The core loop is:
 
-This captures the core promise: constraints are not the end goal. They are the mechanism that turns open-ended possibility into a concrete, finishable project.
+1. Concoct a Jam.
+2. Deal its cards.
+3. Reveal or adjust the hand using limited discards.
+4. Start immediately or schedule the Jam.
+5. Make a game before the Time card expires.
+6. Submit the game and place the Jam on a Shelf.
 
-## Current Direction
+The interface should feel like a game with rules and limited resources, not a flexible project configuration tool.
 
-JamCards should become a public, card-first website where the current challenge is the main event.
+## Product Vocabulary
 
-The important use case is:
+Use the branded terms at the product boundary while retaining clear card-game language for individual actions.
 
-* the owner signs in;
-* the owner deals, locks, and re-deals cards;
-* the current challenge is saved to proper persistent storage;
-* the current challenge can be viewed from phone, tablet, desktop, or a shared public link;
-* visitors can view the current challenge in read-only mode;
-* only the owner can change the current challenge.
+- **Jam:** one dealt game-making challenge.
+- **Recipe:** a predefined combination of decks and rules.
+- **Concoct:** create and configure a Jam.
+- **Deal:** draw the initial cards.
+- **Reveal:** turn over one card or the whole hand.
+- **Discard:** spend a limited resource to remove a card.
+- **Replacement:** a new face-down card dealt from the same deck.
+- **Start or Schedule:** commit the Jam irreversibly.
+- **Game:** the result submitted for a Jam.
+- **Shelf:** a user's collection of Jams and resulting games.
+- **Jamverse:** public discovery for Jams, games, and creators.
 
-The site should still avoid large community/platform features until the core owner/current-challenge experience is strong.
+Do not force the metaphor into every control. Standard terms such as profile, sign in, submit, and search should remain clear.
 
-## Product Priority
+## Information Architecture
 
-The first screen should be the cards.
+### Home
 
-The title/logo can live in a compact top bar, but the current draw should dominate the page. Explanatory copy, how-it-works text, future dashboard links, and portfolio content should sit below the cards rather than above them.
+Home is the focused current-Jam view.
 
-This is important because the page may be shared publicly so other people can immediately see what challenge is currently being worked on.
+- The JamCards logo links home.
+- Signed-in users see their own current Jam by default.
+- Signed-out visitors see the featured Jam, initially Jesse's.
+- A future switch allows a signed-in user to move between their Jam and Jesse's Jam.
+- The Jam name, timer, and cards dominate the page.
+- A future Join action can create a participant attempt once participation rules exist.
 
-## Interaction Language
+### Concoct
 
-Use card/deck language instead of generic generator language where practical.
+Concoct owns the complete Jam creation flow.
 
-Preferred terms:
+1. Select a predefined Recipe or choose a custom deck combination.
+2. Collapse the Recipe selector to the chosen decks.
+3. Deal cards face down.
+4. Reveal all cards, reveal individual cards, or leave cards hidden.
+5. Discard selected cards using a limited discard allowance.
+6. Deal face-down replacements from the relevant decks.
+7. Start now or schedule a future start.
+8. Commit the hand so it cannot be changed afterward.
 
-* `deal` instead of `generate` when cards are being drawn;
-* `re-deal` instead of `reroll` when replacing cards;
-* `discard pile` for cards that have been replaced;
-* `lock` for cards that are committed and should not change;
-* `finalise` or `lock in challenge` for committing the current draw.
+The first functional Recipe is Tiny Jam. Additional Recipes and custom deck selection should only appear when they work.
+
+### Jamverse
+
+Jamverse is the public discovery destination.
+
+It will contain upcoming, active, and completed Jams with their creator, visible cards, timing state, participant count, and submitted game where relevant. Direct-link visibility and Jamverse publication should be treated as separate concerns.
+
+### Shelf
+
+My Shelf is the signed-in user's collection. Public profiles expose named Shelves such as Jesse's Shelf.
+
+A Shelf contains completed Jams and their games. A Jam whose timer has expired without a game submission appears as an awaiting-submission entry with an Add Game action. Selecting a completed entry opens its Game page.
+
+### Profiles And Creators
+
+A public creator profile contains identity, current public Jam, Shelf, participated Jams, and submitted games. A searchable creator directory comes after the core Jam and submission loops work.
+
+### Jam And Game Pages
+
+A Jam page is the permanent shareable record of its cards, timing, creator, participation, and eventual game result.
+
+A Game page contains the submitted game metadata, thumbnail, description, Itch.io and/or GitHub links, associated JamCards hand, creator, and relevant dates.
+
+## Jam Lifecycle
+
+The target lifecycle is:
+
+```text
+Recipe selection
+    -> dealt and configuring
+    -> cards revealed, discarded, or replaced
+    -> scheduled or started and immutable
+    -> active
+    -> time expired and awaiting outcome
+    -> game submitted or closed without submission
+```
+
+Important rules:
+
+- Dealt cards and card positions are persisted.
+- Face-up and face-down state is persisted before a Jam starts.
+- Any remaining face-down cards reveal automatically when the Jam starts.
+- Discard and replacement history is persisted.
+- Replacements are dealt face down from the same deck.
+- Current, discarded, and otherwise excluded cards should not be dealt again into the same hand.
+- Starting or scheduling commits the Jam irreversibly.
+- Timer expiry does not prove completion; it creates an awaiting-outcome state.
+- A submitted game completes the normal loop but never changes the original cards.
+
+## Timer Behaviour
+
+A Time card supplies the Jam duration. Removing the Time card makes the Jam untimed.
+
+### Scheduled
+
+- Display a countdown labelled `Starts in`.
+- Show the absolute start date, time, and timezone.
+- Preserve the currently revealed and hidden cards.
+
+### Active
+
+- Reveal every remaining hidden card.
+- Display days, hours, and minutes remaining.
+- Show the calculated end time as supporting information.
+
+### Expired
+
+- Display `Time expired`, not only a zeroed clock.
+- Prompt the owner to add a game submission.
+- Allow dismissal while retaining an awaiting-submission Shelf entry.
+
+The timer is an authoritative wall-clock countdown in the initial implementation. Pausable focused-work timers would be a separate future timer type.
+
+## Game Submission
+
+When a Jam expires, the owner can associate a game with it.
+
+Supported targets should include:
+
+- an Itch.io page, with imported metadata where reliable;
+- a GitHub repository;
+- both links when appropriate;
+- manually entered title, date, description, and thumbnail.
+
+Imported metadata must remain editable. Dismissing the submission modal does not lose the pending submission state; the prompt returns on later sign-ins and remains available from the Shelf.
+
+## Access And Ownership
+
+- Anonymous visitors can view public Jams, Jamverse, public Shelves, games, and creator profiles.
+- Authenticated users can Concoct and manage only their own mutable Jams.
+- A signed-in user viewing another creator's Jam remains a visitor.
+- Row Level Security must enforce ownership and immutable committed Jams.
+- Public discovery must not assume that every direct-link-readable Jam was intentionally published to Jamverse.
 
 ## Card-First Experience
 
-The target experience should feel like handling physical cards on a table.
+The cards remain the visual and interaction focus.
 
-Desired sequence:
+- Category decks should be visible during Concoct.
+- Cards are dealt face down.
+- Reveals should feel tactile but remain optional under reduced motion.
+- A discarded card can move visibly off the play area.
+- Replacement cards come from the appropriate visible deck.
+- Setup controls appear only while relevant and disappear after commitment.
+- The final art direction, colors, fonts, textures, and card illustrations will be addressed in a dedicated design pass.
 
-1. The page loads with a tabletop-like background.
-2. Category decks are visible on the table.
-3. Cards are dealt face down into the challenge area.
-4. Cards flip over one at a time to reveal their constraints.
-5. Locking a card gives clear tactile feedback.
-6. Re-dealing a card sends the current card to a discard pile.
-7. A replacement card is dealt face down and then revealed.
-8. Re-dealing unlocked cards does this for each unlocked card.
-9. Finalising the challenge gives a satisfying completion animation.
+## Delivery Order
 
-The first implementation can use placeholder card art, CSS texture, and simple animation. Later, custom art and card templates can replace the placeholders.
+1. Establish Jam, Concoct, Shelf, and Jamverse terminology and routes.
+2. Separate the read-only Home/Jam views from the Concoct workspace.
+3. Redesign persisted Jam state for reveal, discard, replacement, scheduling, and lifecycle.
+4. Implement the complete Concoct flow.
+5. Rebuild Home around the signed-in user's Jam and Jesse's featured Jam.
+6. Add game submissions and Shelf entries.
+7. Add Game pages.
+8. Add Jamverse discovery.
+9. Add profiles, creator search, participation, and Join.
+10. Complete the final visual and interaction polish pass.
 
-The interface must remain usable if animation is reduced or disabled.
+## Current Transitional State
 
-## Category Decks And Challenge Recipes
+The current implementation supports one Tiny Jam, persisted face-down cards, individual and whole-hand reveals, three limited discards, optional empty slots, category-deck replacements, a Time-card-derived timer, irreversible start or scheduling, and sanitized public links. Home and Concoct now use the physical card-table structure from the product wireframes. It does not yet support named Jams, selectable Recipes, game submissions, profiles, participation, or intentional Jamverse publication.
 
-JamCards should visually represent each category as its own deck on the table.
-
-Examples:
-
-* Scope deck;
-* Interaction deck;
-* Visual deck;
-* Structure deck;
-* Theme deck;
-* Design Lens deck;
-* Audio deck;
-* Technology deck;
-* Time deck.
-
-Challenge modes should be treated as recipes for which decks are present and how many cards are dealt from each deck.
-
-Examples:
-
-* Tiny Challenge: one Scope, one Interaction, one Visual, one Time;
-* a visual-heavy challenge: two Visual, one Interaction, one Time;
-* a focused challenge: the owner chooses two decks and deals from those;
-* custom challenge: the owner chooses which decks are included.
-
-The interface should show the selected decks on the table. Dealing a card should feel like taking the top card from that category deck, moving it into the challenge area face down, and flipping it over.
-
-The safe default should be one card per deck because multiple cards from the same category can contradict each other. Multiple cards from one deck can still be supported by specific challenge recipes later, but should either use carefully curated compatible cards or conflict metadata. Do not build sophisticated conflict resolution until a real mode needs it.
-
-Timer cards should be optional in custom challenges. Some challenges may intentionally have no time limit.
-
-## Challenge Timer
-
-Time cards should drive an optional challenge timer.
-
-The timer should not be a generic stopwatch. It should be derived from the dealt Time card and saved with the challenge.
-
-Recommended behavior:
-
-1. Time cards define a duration in metadata.
-2. The owner selects a start datetime.
-3. The end datetime is calculated from the card duration.
-4. The countdown starts automatically when the start datetime is reached.
-5. Visitors can see the countdown in read-only mode.
-6. The owner can adjust or clear the timer if needed.
-
-The timer should sit above the cards and eventually look like a stylised flip clock. The first implementation can be a plain countdown; the flip-clock animation can be layered on afterward.
-
-Time cards must still follow the one-card-one-constraint rule. For example, `One weekend, twelve hours maximum` mixes two constraints and should be split into separate cards such as `One weekend` and `Twelve focused working hours`.
-
-Future persisted timer shape:
-
-```ts
-interface ChallengeTimer {
-  startsAt: string;
-  endsAt: string;
-  durationHours: number;
-}
-```
-
-## Persistence And Sharing
-
-`localStorage` is not enough for the intended product because the current challenge must be visible across devices and shareable with other people.
-
-Recommended smallest backend path:
-
-* Supabase Auth for owner sign-in;
-* Supabase Postgres for persistent challenge state;
-* Row Level Security so only the owner can mutate their challenges;
-* public read-only challenge routes for visitors;
-* Next.js server actions or route handlers for mutations.
-
-Avoid a custom backend until a real need appears.
-
-## Public And Owner Modes
-
-Owner mode:
-
-* sign in;
-* deal a new challenge;
-* lock cards;
-* re-deal cards;
-* finalise the current challenge;
-* update the public current challenge.
-
-Visitor mode:
-
-* no sign-in required;
-* view the current public challenge;
-* copy challenge text or public URL;
-* cannot deal, re-deal, lock, finalise, or edit cards.
-
-## Minimal Persistent Data Model
-
-A small `challenges` table is enough initially:
-
-```ts
-interface PersistedChallenge {
-  id: string;
-  slug: string;
-  ownerId: string;
-  title: string;
-  modeId: string;
-  cards: Array<{
-    cardId: string;
-    locked: boolean;
-    position: number;
-  }>;
-  timer?: {
-    startsAt: string;
-    endsAt: string;
-    durationHours: number;
-  };
-  status: "draft" | "current" | "archived";
-  createdAt: string;
-  updatedAt: string;
-}
-```
-
-Only one challenge needs to be marked `current` for the owner at a time.
-
-## Deferred Platform Features
-
-These are still later product phases, not the immediate build target:
-
-* multiple public user profiles;
-* public feeds;
-* voting;
-* hosted events;
-* achievements;
-* levels;
-* monetary rewards;
-* fundraising;
-* social integrations;
-* project update logs;
-* game submission galleries.
-
-The near-term product should focus on making the owner-controlled current challenge page excellent.
+Internal code and database names may continue using `challenge` during this transition. Product-facing language should use Jam consistently.

@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { tinyChallengeMode } from "../data/challengeModes";
 import { cards } from "../data/cards";
 import {
+  createChallengeCardSlots,
   createDrawnChallengeCards,
+  drawChallengeCardForPosition,
   drawChallengeCards,
   rerollChallengeCard,
   rerollUnlockedChallengeCards,
 } from "./challenge";
-import { createChallengeTimer, getChallengeDurationHours } from "./challengeTimer";
+import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "./challengeTimer";
 import type { ChallengeMode, DrawnChallengeCard, JamCard } from "../types";
 
 describe("drawChallengeCards", () => {
@@ -28,6 +30,7 @@ describe("drawChallengeCards", () => {
       id: "double-scope",
       name: "Double Scope",
       description: "Test mode",
+      rerollsAllowed: 1,
       draws: [{ category: "scope", count: 2, allowedDifficulties: ["easy"] }],
     };
 
@@ -81,7 +84,8 @@ describe("rerollUnlockedChallengeCards", () => {
   });
 
   it("does not duplicate a locked card when rerolling", () => {
-    const twoScopeCards = cards.filter((card) => card.category === "scope").slice(0, 2) as [
+    const threeScopeCards = cards.filter((card) => card.category === "scope").slice(0, 3) as [
+      JamCard,
       JamCard,
       JamCard,
     ];
@@ -89,27 +93,60 @@ describe("rerollUnlockedChallengeCards", () => {
       id: "two-scope-cards",
       name: "Two Scope Cards",
       description: "Test mode",
+      rerollsAllowed: 1,
       draws: [{ category: "scope", count: 2, allowedDifficulties: ["easy"] }],
     };
     const currentCards: DrawnChallengeCard[] = [
-      { card: twoScopeCards[0], locked: true },
-      { card: twoScopeCards[1], locked: false },
+      { card: threeScopeCards[0], locked: true },
+      { card: threeScopeCards[1], locked: false },
     ];
 
     const rerolledCards = rerollUnlockedChallengeCards(
-      twoScopeCards,
+      threeScopeCards,
       mode,
       currentCards,
       () => 0,
     );
 
     expect(rerolledCards.map((drawnCard) => drawnCard.card.id)).toEqual([
-      twoScopeCards[0].id,
-      twoScopeCards[1].id,
+      threeScopeCards[0].id,
+      threeScopeCards[2].id,
     ]);
   });
 });
 
+
+
+describe("challenge card slots", () => {
+  it("creates a face-down slot for every dealt card", () => {
+    const dealtCards = drawChallengeCards(cards, tinyChallengeMode, () => 0);
+    const slots = createChallengeCardSlots(dealtCards, tinyChallengeMode);
+
+    expect(slots.map(({ position, category, revealed }) => ({ position, category, revealed }))).toEqual([
+      { position: 0, category: "scope", revealed: false },
+      { position: 1, category: "interaction", revealed: false },
+      { position: 2, category: "visual", revealed: false },
+      { position: 3, category: "time", revealed: false },
+    ]);
+  });
+
+  it("does not deal current or discarded cards as replacements", () => {
+    const interactionCards = cards.filter(
+      (card) => card.category === "interaction" && card.difficulty === "easy",
+    );
+    const excludedIds = new Set(interactionCards.slice(0, 2).map((card) => card.id));
+    const replacement = drawChallengeCardForPosition(
+      cards,
+      tinyChallengeMode,
+      1,
+      excludedIds,
+      () => 0,
+    );
+
+    expect(excludedIds.has(replacement.id)).toBe(false);
+    expect(replacement.category).toBe("interaction");
+  });
+});
 
 
 describe("challenge timers", () => {
@@ -129,5 +166,19 @@ describe("challenge timers", () => {
       endsAt: "2026-07-27T00:00:00.000Z",
       durationHours: 48,
     });
+  });
+
+  it("rejects malformed persisted timers", () => {
+    expect(parseChallengeTimer({
+      startsAt: "not-a-date",
+      endsAt: "also-not-a-date",
+      durationHours: 2,
+    })).toBeNull();
+
+    expect(parseChallengeTimer({
+      startsAt: "2026-07-25T00:00:00.000Z",
+      endsAt: "2026-07-26T00:00:00.000Z",
+      durationHours: 2,
+    })).toBeNull();
   });
 });

@@ -2,14 +2,29 @@
 
 import { revalidatePath } from "next/cache";
 import { tinyChallengeMode } from "@/data/challengeModes";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { cards } from "@/data/cards";
+import {
+  createChallengeCardSlots,
+  drawChallengeCardForPosition,
+  drawChallengeCards,
+} from "@/lib/challenge";
+import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "@/lib/challengeTimer";
 import type { Json } from "@/lib/database.types";
-import type { ChallengeTimer } from "@/lib/challengeTimer";
-import type { PersistedChallengeCard } from "@/lib/persistedChallenge";
+import {
+  fromPersistedChallengeCards,
+  fromPersistedDiscardedCards,
+  toPersistedChallengeCards,
+  toPersistedDiscardedCards,
+} from "@/lib/persistedChallenge";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ChallengeStatus } from "@/types";
 
-const currentChallengeTitle = "Current Tiny Challenge";
+const currentJamTitle = "Tiny Jam";
+const staleJamMessage = "This Jam changed elsewhere. Refresh before trying again.";
+const currentJamColumns =
+  "id, slug, cards, discarded_cards, timer, status, rerolls_remaining, version" as const;
 
-export async function saveCurrentChallenge(challengeCards: PersistedChallengeCard[]) {
+export async function dealTinyJam() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -17,10 +32,10 @@ export async function saveCurrentChallenge(challengeCards: PersistedChallengeCar
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { ok: false, message: "Sign in to save the current challenge." };
+    return jamFailure("Sign in to deal a Jam.");
   }
 
-  const { data: currentChallenge, error: currentError } = await supabase
+  const { data: currentJam, error: currentError } = await supabase
     .from("challenges")
     .select("id")
     .eq("owner_id", user.id)
@@ -28,84 +43,476 @@ export async function saveCurrentChallenge(challengeCards: PersistedChallengeCar
     .maybeSingle();
 
   if (currentError) {
-    return { ok: false, message: currentError.message };
+    return databaseFailure(currentError, "check the current Jam");
   }
 
-  const payload = {
-    title: currentChallengeTitle,
-    mode_id: tinyChallengeMode.id,
-    cards: challengeCards as unknown as Json,
-    status: "current" as const,
+  if (currentJam) {
+    return jamFailure("Discard the current Jam before dealing another one.");
+  }
+
+  const slots = createChallengeCardSlots(
+    drawChallengeCards(cards, tinyChallengeMode),
+    tinyChallengeMode,
+  );
+  const slug = createChallengeSlug();
+  const { data: savedJam, error } = await supabase
+    .from("challenges")
+    .insert({
+      title: currentJamTitle,
+      mode_id: tinyChallengeMode.id,
+      cards: toPersistedChallengeCards(slots) as unknown as Json,
+      discarded_cards: [] as Json,
+      timer: null,
+      rerolls_remaining: tinyChallengeMode.rerollsAllowed,
+      version: 0,
+      status: "current",
+      owner_id: user.id,
+      slug,
+    })
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!savedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(savedJam.slug);
+  return jamSuccess(savedJam, "Tiny Jam dealt face down.");
+}
+
+export async function revealChallengeCard(position: number, expectedVersion: number) {
+  if (!isValidPosition(position)) {
+    return jamFailure("That card slot does not exist.");
+  }
+
+  return mutateVisibleCards(expectedVersion, (slots) => {
+    const slot = slots.find((candidate) => candidate.position === position);
+
+    if (!slot?.card) {
+      return { ok: false as const, message: "That card slot is empty." };
+    }
+
+    if (slot.revealed) {
+      return { ok: false as const, message: "That card is already revealed." };
+    }
+
+    return {
+      ok: true as const,
+      slots: slots.map((candidate) =>
+        candidate.position === position ? { ...candidate, revealed: true } : candidate,
+      ),
+      message: `${slot.category} card revealed.`,
+    };
+  });
+}
+
+export async function revealAllChallengeCards(expectedVersion: number) {
+  return mutateVisibleCards(expectedVersion, (slots) => {
+    if (!slots.some((slot) => slot.card && !slot.revealed)) {
+      return { ok: false as const, message: "Every dealt card is already revealed." };
+    }
+
+    return {
+      ok: true as const,
+      slots: slots.map((slot) => (slot.card ? { ...slot, revealed: true } : slot)),
+      message: "All dealt cards revealed.",
+    };
+  });
+}
+
+export async function discardChallengeCard(position: number, expectedVersion: number) {
+  if (!isValidPosition(position)) {
+    return jamFailure("That card slot does not exist.");
+  }
+
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const slots = fromPersistedChallengeCards(jam.cards);
+  const discardedCards = fromPersistedDiscardedCards(jam.discarded_cards);
+  const slot = slots.find((candidate) => candidate.position === position);
+
+  if (!slot?.card) {
+    return jamFailure("That card slot is already empty.");
+  }
+
+  if (jam.rerolls_remaining <= 0) {
+    return jamFailure("No discards remain for this Jam.");
+  }
+
+  const nextSlots = slots.map((candidate) =>
+    candidate.position === position
+      ? { ...candidate, card: null, revealed: false, concealed: false }
+      : candidate,
+  );
+  const nextDiscardedCards = [
+    ...discardedCards,
+    { position: slot.position, card: slot.card },
+  ];
+  const { data: updatedJam, error } = await supabase
+    .from("challenges")
+    .update({
+      cards: toPersistedChallengeCards(nextSlots) as unknown as Json,
+      discarded_cards: toPersistedDiscardedCards(nextDiscardedCards) as unknown as Json,
+      rerolls_remaining: jam.rerolls_remaining - 1,
+      timer: slot.category === "time" ? null : jam.timer,
+      version: jam.version + 1,
+    })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!updatedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(updatedJam.slug);
+  return jamSuccess(updatedJam, `${formatCategory(slot.category)} card discarded.`);
+}
+
+export async function dealReplacementCard(position: number, expectedVersion: number) {
+  if (!isValidPosition(position)) {
+    return jamFailure("That card slot does not exist.");
+  }
+
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const slots = fromPersistedChallengeCards(jam.cards);
+  const discardedCards = fromPersistedDiscardedCards(jam.discarded_cards);
+  const slot = slots.find((candidate) => candidate.position === position);
+
+  if (!slot) {
+    return jamFailure("That card slot does not exist.");
+  }
+
+  if (slot.card) {
+    return jamFailure("Discard the current card before dealing a replacement.");
+  }
+
+  const excludedIds = new Set([
+    ...slots.flatMap((candidate) => (candidate.card ? [candidate.card.id] : [])),
+    ...discardedCards.map((discardedCard) => discardedCard.card.id),
+  ]);
+
+  let replacement;
+
+  try {
+    replacement = drawChallengeCardForPosition(
+      cards,
+      tinyChallengeMode,
+      position,
+      excludedIds,
+    );
+  } catch {
+    return jamFailure(`No ${formatCategory(slot.category)} replacements remain.`);
+  }
+
+  const nextSlots = slots.map((candidate) =>
+    candidate.position === position
+      ? { ...candidate, card: replacement, revealed: false, concealed: false }
+      : candidate,
+  );
+  const { data: updatedJam, error } = await supabase
+    .from("challenges")
+    .update({
+      cards: toPersistedChallengeCards(nextSlots) as unknown as Json,
+      version: jam.version + 1,
+    })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!updatedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(updatedJam.slug);
+  return jamSuccess(updatedJam, `${formatCategory(slot.category)} replacement dealt face down.`);
+}
+
+export async function saveChallengeTimer(
+  startsAt: string | null,
+  expectedVersion: number,
+) {
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const slots = fromPersistedChallengeCards(jam.cards);
+  const durationHours = getChallengeDurationHours(slots);
+
+  if (startsAt && !durationHours) {
+    return jamFailure("This Jam has no Time card.");
+  }
+
+  if (startsAt && Number.isNaN(new Date(startsAt).getTime())) {
+    return jamFailure("Choose a valid start date and time.");
+  }
+
+  const timer = startsAt && durationHours
+    ? createChallengeTimer(startsAt, durationHours)
+    : null;
+  const { data: updatedJam, error } = await supabase
+    .from("challenges")
+    .update({
+      timer: timer as unknown as Json | null,
+      version: jam.version + 1,
+    })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!updatedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(updatedJam.slug);
+  return jamSuccess(updatedJam, timer ? "Jam start scheduled." : "Jam timer cleared.");
+}
+
+export async function finaliseCurrentChallenge(expectedVersion: number) {
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const slots = fromPersistedChallengeCards(jam.cards);
+  const durationHours = getChallengeDurationHours(slots);
+  const timer = parseChallengeTimer(jam.timer) ?? (
+    durationHours ? createChallengeTimer(new Date().toISOString(), durationHours) : null
+  );
+  const { data: lockedJam, error } = await supabase
+    .from("challenges")
+    .update({
+      status: "finalised",
+      timer: timer as unknown as Json | null,
+      version: jam.version + 1,
+    })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!lockedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(lockedJam.slug);
+  return jamSuccess(lockedJam, "Jam locked in. The cards can no longer be changed.");
+}
+
+export async function archiveCurrentChallenge(expectedVersion: number) {
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const { data: archivedJam, error } = await supabase
+    .from("challenges")
+    .update({ status: "archived", version: jam.version + 1 })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!archivedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(archivedJam.slug);
+  return jamSuccess(archivedJam, "Current Jam discarded.");
+}
+
+async function mutateVisibleCards(
+  expectedVersion: number,
+  mutation: (
+    slots: ReturnType<typeof fromPersistedChallengeCards>,
+  ) =>
+    | { ok: false; message: string }
+    | {
+        ok: true;
+        slots: ReturnType<typeof fromPersistedChallengeCards>;
+        message: string;
+      },
+) {
+  const context = await getOwnedCurrentJam(expectedVersion);
+
+  if (!context.ok) {
+    return jamFailure(context.message);
+  }
+
+  const { supabase, jam } = context;
+  const result = mutation(fromPersistedChallengeCards(jam.cards));
+
+  if (!result.ok) {
+    return jamFailure(result.message);
+  }
+
+  const { data: updatedJam, error } = await supabase
+    .from("challenges")
+    .update({
+      cards: toPersistedChallengeCards(result.slots) as unknown as Json,
+      version: jam.version + 1,
+    })
+    .eq("id", jam.id)
+    .eq("status", "current")
+    .eq("version", expectedVersion)
+    .select(currentJamColumns)
+    .maybeSingle();
+
+  if (error) {
+    return databaseFailure(error, "update the Jam");
+  }
+
+  if (!updatedJam) {
+    return jamFailure(staleJamMessage);
+  }
+
+  revalidateJamPages(updatedJam.slug);
+  return jamSuccess(updatedJam, result.message);
+}
+
+async function getOwnedCurrentJam(expectedVersion: number) {
+  if (!Number.isInteger(expectedVersion) || expectedVersion < 0) {
+    return { ok: false as const, message: "The Jam version is invalid." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return { ok: false as const, message: "Sign in to change this Jam." };
+  }
+
+  const { data: jam, error } = await supabase
+    .from("challenges")
+    .select(currentJamColumns)
+    .eq("owner_id", user.id)
+    .eq("status", "current")
+    .maybeSingle();
+
+  if (error) {
+    console.error("Failed to load the current Jam", error);
+    return { ok: false as const, message: "The Jam could not be loaded. Please try again." };
+  }
+
+  if (!jam || jam.version !== expectedVersion) {
+    return { ok: false as const, message: staleJamMessage };
+  }
+
+  return { ok: true as const, supabase, jam };
+}
+
+function jamSuccess(
+  jam: {
+    slug: string;
+    cards: Json;
+    discarded_cards: Json;
+    timer: Json | null;
+    status: string;
+    rerolls_remaining: number;
+    version: number;
+  },
+  message: string,
+) {
+  return {
+    ok: true as const,
+    message,
+    slots: fromPersistedChallengeCards(jam.cards),
+    discardedCards: fromPersistedDiscardedCards(jam.discarded_cards),
+    discardsRemaining: jam.rerolls_remaining,
+    timer: parseChallengeTimer(jam.timer),
+    status: jam.status as ChallengeStatus,
+    slug: jam.slug,
+    version: jam.version,
   };
-
-  const { error } = currentChallenge
-    ? await supabase.from("challenges").update(payload).eq("id", currentChallenge.id)
-    : await supabase.from("challenges").insert({
-        ...payload,
-        owner_id: user.id,
-        slug: createChallengeSlug(),
-      });
-
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
-  revalidatePath("/");
-  return { ok: true, message: "Current challenge saved." };
 }
 
-
-export async function saveChallengeTimer(timer: ChallengeTimer | null) {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
-    return { ok: false, message: "Sign in to save the challenge timer." };
-  }
-
-  const { error } = await supabase
-    .from("challenges")
-    .update({ timer: timer as unknown as Json | null })
-    .eq("owner_id", user.id)
-    .eq("status", "current");
-
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
-  revalidatePath("/");
-  return { ok: true, message: timer ? "Challenge timer saved." : "Challenge timer cleared." };
+function databaseFailure(error: unknown, operation: string) {
+  console.error(`Failed to ${operation}`, error);
+  return jamFailure("The Jam could not be updated. Please try again.");
 }
 
-export async function archiveCurrentChallenge() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+function isValidPosition(position: number) {
+  return Number.isInteger(position) && position >= 0 && position < tinyChallengeMode.draws.length;
+}
 
-  if (userError || !user) {
-    return { ok: false, message: "Sign in to reset the current challenge." };
-  }
+function jamFailure(message: string) {
+  return {
+    ok: false as const,
+    message,
+    slots: null,
+    discardedCards: null,
+    discardsRemaining: null,
+    timer: null,
+    status: null,
+    slug: null,
+    version: null,
+  };
+}
 
-  const { error } = await supabase
-    .from("challenges")
-    .update({ status: "archived" })
-    .eq("owner_id", user.id)
-    .eq("status", "current");
-
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
+function revalidateJamPages(slug: string) {
   revalidatePath("/");
-  return { ok: true, message: "Current challenge archived." };
+  revalidatePath("/concoct");
+  revalidatePath(`/jam/${slug}`);
 }
 
 function createChallengeSlug() {
   const randomPart = Math.random().toString(36).slice(2, 8);
   return `tiny-${Date.now().toString(36)}-${randomPart}`;
+}
+
+function formatCategory(category: string) {
+  return category.charAt(0).toUpperCase() + category.slice(1);
 }

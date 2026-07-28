@@ -1,16 +1,6 @@
 # Supabase Setup
 
-JamCards uses Supabase as the smallest practical backend for the revised v0.1 direction.
-
-## Purpose
-
-Supabase provides:
-
-* owner sign-in;
-* database persistence for the current challenge;
-* cross-device access;
-* public read-only challenge viewing;
-* Row Level Security for owner-only writes.
+JamCards uses Supabase Auth, Postgres, and Row Level Security.
 
 ## Required Environment Variables
 
@@ -25,42 +15,40 @@ Set:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+JAMCARDS_FEATURED_OWNER_ID=featured-supabase-user-id
 ```
 
-These values come from the Supabase project settings.
+`JAMCARDS_FEATURED_OWNER_ID` identifies the creator whose current Jam appears on Home when the viewer does not have one. This will eventually be replaced by the profile and featured-creator model.
 
 ## Authentication
 
-Use Supabase Auth for the owner account.
+JamCards currently uses email magic links. Supabase may create an account on first sign-in, so production signup policy must match the intended release phase. Configure local and deployed callback URLs in Supabase Auth settings.
 
-Recommended first sign-in method:
-
-* email magic link for the owner;
-* public visitors do not sign in;
-* disable broad public signup unless multiple owners are intentionally supported later.
+The callback returns authenticated users to `/concoct`.
 
 ## Database
 
-Apply the SQL migration in `supabase/migrations/0001_create_challenges.sql`.
+Migrations live in `supabase/migrations`. Apply pending migrations with:
 
-The initial model stores challenge cards as JSON because the card library is version-controlled TypeScript. This avoids overbuilding a database schema for cards before the app needs card editing or community decks.
+```bash
+npx supabase db push
+```
+
+Current migrations provide:
+
+- persisted Jam card slots, reveal state, discard history, and timers;
+- `current`, `finalised`, and `archived` lifecycle states;
+- three discards for Tiny Jam;
+- versioned compare-and-swap mutations;
+- sanitized public reads that conceal face-down card IDs;
+- owner-only writes and immutable locked-in Jams;
+- database validation for card slots, discard spending, replacements, and status transitions.
+
+The card library remains version-controlled TypeScript. Dealt slots and discard history stay in validated JSON while only Tiny Jam exists. A database card catalog or narrow mutation RPCs will be required before untrusted multi-user competitive play, because authenticated owners can currently call their own row policies directly.
 
 ## Access Model
 
-Owner:
+Anonymous visitors read current and locked-in Jams through sanitized RPCs rather than direct table access. Face-down identities remain concealed until explicitly revealed or until a scheduled Jam starts. Authenticated users can create and mutate only their own current Jam. Locked-in and archived Jams cannot be changed, and direct deletion is disabled.
 
-* can create challenges;
-* can update their own challenges;
-* can archive their own challenges;
-* can mark a challenge as current.
-
-Visitor:
-
-* can read public current challenges;
-* cannot mutate anything;
-* does not need an account.
-
-## Notes
-
-The current local app still uses `localStorage`. The next implementation step is to move the current challenge source of truth to Supabase while keeping local React state for card dealing animations and temporary UI state.
-
+Direct-link visibility is not the same as Jamverse publication. Jamverse should use an explicit publication field when discovery is implemented.

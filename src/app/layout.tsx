@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
+import { Protest_Strike } from "next/font/google";
+import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
+
+const protestStrike = Protest_Strike({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-protest",
+  weight: "400",
+});
 
 export const metadata: Metadata = {
   title: "JamCards",
-  description: "Draw constraints. Make a small game. Finish it.",
+  description: "Concoct a Jam. Draw constraints. Finish a small game.",
 };
 
 export default function RootLayout({
@@ -12,9 +21,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={protestStrike.variable}>
+      <body>
+        <SiteHeader />
+        {children}
+      </body>
     </html>
   );
 }
-

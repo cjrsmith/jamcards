@@ -2,8 +2,9 @@ import type { ChallengeMode } from "@/types";
 
 export const tinyChallengeMode = {
   id: "tiny-challenge",
-  name: "Tiny Challenge",
+  name: "Tiny Jam",
   description: "Draw one small, finishable game brief from the core MVP categories.",
+  rerollsAllowed: 3,
   draws: [
     {
       category: "scope",

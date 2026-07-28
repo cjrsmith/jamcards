@@ -1,4 +1,4 @@
-import type { ChallengeMode, ChallengeModeDraw, DrawnChallengeCard, JamCard } from "@/types";
+import type { ChallengeCardSlot, ChallengeMode, ChallengeModeDraw, DrawnChallengeCard, JamCard } from "@/types";
 
 type RandomSource = () => number;
 
@@ -25,6 +25,38 @@ export function createDrawnChallengeCards(cards: JamCard[]): DrawnChallengeCard[
   return cards.map((card) => ({ card, locked: false }));
 }
 
+export function createChallengeCardSlots(cards: JamCard[], mode: ChallengeMode): ChallengeCardSlot[] {
+  const slots = getChallengeSlots(mode);
+
+  return cards.map((card, position) => ({
+    position,
+    category: slots[position].category,
+    card,
+    revealed: false,
+  }));
+}
+
+export function drawChallengeCardForPosition(
+  cards: JamCard[],
+  mode: ChallengeMode,
+  position: number,
+  excludedIds: Set<string>,
+  random: RandomSource = Math.random,
+): JamCard {
+  const slots = getChallengeSlots(mode);
+  const slot = slots[position];
+
+  if (!slot) {
+    throw new Error("Challenge slot does not exist.");
+  }
+
+  return drawCardForSlot(cards, slot, excludedIds, random);
+}
+
+export function getChallengeSlotCategories(mode: ChallengeMode) {
+  return getChallengeSlots(mode).map((slot) => slot.category);
+}
+
 export function rerollChallengeCard(
   cards: JamCard[],
   mode: ChallengeMode,
@@ -44,11 +76,7 @@ export function rerollChallengeCard(
     throw new Error("Current challenge does not match the selected challenge mode.");
   }
 
-  const selectedIds = new Set(
-    currentCards
-      .filter((_, index) => index !== cardIndex)
-      .map((drawnCard) => drawnCard.card.id),
-  );
+  const selectedIds = new Set(currentCards.map((drawnCard) => drawnCard.card.id));
   const selectedCard = drawCardForSlot(cards, slots[cardIndex], selectedIds, random);
 
   return currentCards.map((drawnCard, index) =>
@@ -68,9 +96,7 @@ export function rerollUnlockedChallengeCards(
     throw new Error("Current challenge does not match the selected challenge mode.");
   }
 
-  const selectedIds = new Set(
-    currentCards.filter((drawnCard) => drawnCard.locked).map((drawnCard) => drawnCard.card.id),
-  );
+  const selectedIds = new Set(currentCards.map((drawnCard) => drawnCard.card.id));
 
   return currentCards.map((drawnCard, index) => {
     if (drawnCard.locked) {

@@ -17,8 +17,11 @@ export interface Database {
           title: string;
           mode_id: string;
           cards: Json;
+          discarded_cards: Json;
           timer: Json | null;
-          status: "draft" | "current" | "archived";
+          rerolls_remaining: number;
+          version: number;
+          status: "draft" | "current" | "finalised" | "archived";
           created_at: string;
           updated_at: string;
         };
@@ -29,8 +32,11 @@ export interface Database {
           title: string;
           mode_id: string;
           cards?: Json;
+          discarded_cards?: Json;
           timer?: Json | null;
-          status?: "draft" | "current" | "archived";
+          rerolls_remaining?: number;
+          version?: number;
+          status?: "draft" | "current" | "finalised" | "archived";
           created_at?: string;
           updated_at?: string;
         };
@@ -41,8 +47,11 @@ export interface Database {
           title?: string;
           mode_id?: string;
           cards?: Json;
+          discarded_cards?: Json;
           timer?: Json | null;
-          status?: "draft" | "current" | "archived";
+          rerolls_remaining?: number;
+          version?: number;
+          status?: "draft" | "current" | "finalised" | "archived";
           created_at?: string;
           updated_at?: string;
         };
@@ -50,7 +59,32 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      get_public_jam: {
+        Args: { p_slug: string };
+        Returns: Array<{
+          slug: string;
+          title: string;
+          cards: Json;
+          timer: Json | null;
+          status: string;
+          rerolls_remaining: number;
+          version: number;
+        }>;
+      };
+      get_featured_public_jam: {
+        Args: { p_owner_id: string };
+        Returns: Array<{
+          slug: string;
+          title: string;
+          cards: Json;
+          timer: Json | null;
+          status: string;
+          rerolls_remaining: number;
+          version: number;
+        }>;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

@@ -14,6 +14,14 @@ Run the local development server:
 npm run dev
 ```
 
+Copy the environment template and configure Supabase:
+
+```bash
+cp .env.example .env.local
+```
+
+Set `JAMCARDS_FEATURED_OWNER_ID` to the Supabase user ID whose Jam should appear on Home when the viewer does not have a current Jam. In the initial product this is Jesse's account. Without it, Home shows an honest empty state rather than selecting an arbitrary user's Jam.
+
 Then open the local URL shown by Next.js, usually `http://localhost:3000`.
 
 ## Verification
@@ -30,7 +38,7 @@ Create a production build:
 npm run build
 ```
 
-The current app uses the Next.js App Router and can be deployed as a normal static/serverless Next.js site. The local prototype still works without backend environment variables. The revised v0.1 target requires Supabase Auth and Supabase Postgres so the owner can manage the current challenge across devices and visitors can view it from a public read-only link.
+The app uses the Next.js App Router with Supabase Auth and Postgres. Supabase environment variables are required for authentication, persisted Jams, and public read-only Jam links.
 
 ## Known Notes
 
