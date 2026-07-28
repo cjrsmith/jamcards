@@ -113,7 +113,7 @@ export function rerollUnlockedChallengeCards(
   });
 }
 
-function getChallengeSlots(mode: ChallengeMode): ChallengeModeDraw[] {
+export function getChallengeSlots(mode: ChallengeMode): ChallengeModeDraw[] {
   return mode.draws.flatMap((draw) => Array.from({ length: draw.count }, () => draw));
 }
 

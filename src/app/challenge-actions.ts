@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { tinyChallengeMode } from "@/data/challengeModes";
+import { getRecipeById } from "@/data/recipes";
 import { cards } from "@/data/cards";
 import {
   createChallengeCardSlots,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/challenge";
 import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "@/lib/challengeTimer";
 import type { Json } from "@/lib/database.types";
+import { normalizeJamTitle } from "@/lib/jamTitle";
 import {
   fromPersistedChallengeCards,
   fromPersistedDiscardedCards,
@@ -19,12 +20,23 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ChallengeStatus } from "@/types";
 
-const currentJamTitle = "Tiny Jam";
 const staleJamMessage = "This Jam changed elsewhere. Refresh before trying again.";
 const currentJamColumns =
-  "id, slug, cards, discarded_cards, timer, status, rerolls_remaining, version" as const;
+  "id, slug, title, mode_id, cards, discarded_cards, timer, status, rerolls_remaining, version" as const;
 
-export async function dealTinyJam() {
+export async function dealJam(recipeId: string, requestedTitle: string) {
+  const recipe = typeof recipeId === "string" ? getRecipeById(recipeId) : null;
+
+  if (!recipe) {
+    return jamFailure("Choose a valid Jam Recipe.");
+  }
+
+  const titleResult = normalizeJamTitle(requestedTitle, recipe.name);
+
+  if (!titleResult.ok) {
+    return jamFailure(titleResult.message);
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -51,19 +63,19 @@ export async function dealTinyJam() {
   }
 
   const slots = createChallengeCardSlots(
-    drawChallengeCards(cards, tinyChallengeMode),
-    tinyChallengeMode,
+    drawChallengeCards(cards, recipe),
+    recipe,
   );
   const slug = createChallengeSlug();
   const { data: savedJam, error } = await supabase
     .from("challenges")
     .insert({
-      title: currentJamTitle,
-      mode_id: tinyChallengeMode.id,
+      title: titleResult.title,
+      mode_id: recipe.id,
       cards: toPersistedChallengeCards(slots) as unknown as Json,
       discarded_cards: [] as Json,
       timer: null,
-      rerolls_remaining: tinyChallengeMode.rerollsAllowed,
+      rerolls_remaining: recipe.rerollsAllowed,
       version: 0,
       status: "current",
       owner_id: user.id,
@@ -73,7 +85,7 @@ export async function dealTinyJam() {
     .maybeSingle();
 
   if (error) {
-    return databaseFailure(error, "update the Jam");
+    return databaseFailure(error, "deal the Jam");
   }
 
   if (!savedJam) {
@@ -81,7 +93,7 @@ export async function dealTinyJam() {
   }
 
   revalidateJamPages(savedJam.slug);
-  return jamSuccess(savedJam, "Tiny Jam dealt face down.");
+  return jamSuccess(savedJam, `${recipe.name} dealt face down.`);
 }
 
 export async function revealChallengeCard(position: number, expectedVersion: number) {
@@ -135,8 +147,8 @@ export async function discardChallengeCard(position: number, expectedVersion: nu
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
-  const slots = fromPersistedChallengeCards(jam.cards);
+  const { supabase, jam, recipe } = context;
+  const slots = fromPersistedChallengeCards(jam.cards, recipe);
   const discardedCards = fromPersistedDiscardedCards(jam.discarded_cards);
   const slot = slots.find((candidate) => candidate.position === position);
 
@@ -195,8 +207,8 @@ export async function dealReplacementCard(position: number, expectedVersion: num
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
-  const slots = fromPersistedChallengeCards(jam.cards);
+  const { supabase, jam, recipe } = context;
+  const slots = fromPersistedChallengeCards(jam.cards, recipe);
   const discardedCards = fromPersistedDiscardedCards(jam.discarded_cards);
   const slot = slots.find((candidate) => candidate.position === position);
 
@@ -218,7 +230,7 @@ export async function dealReplacementCard(position: number, expectedVersion: num
   try {
     replacement = drawChallengeCardForPosition(
       cards,
-      tinyChallengeMode,
+      recipe,
       position,
       excludedIds,
     );
@@ -265,8 +277,8 @@ export async function saveChallengeTimer(
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
-  const slots = fromPersistedChallengeCards(jam.cards);
+  const { supabase, jam, recipe } = context;
+  const slots = fromPersistedChallengeCards(jam.cards, recipe);
   const durationHours = getChallengeDurationHours(slots);
 
   if (startsAt && !durationHours) {
@@ -311,8 +323,8 @@ export async function finaliseCurrentChallenge(expectedVersion: number) {
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
-  const slots = fromPersistedChallengeCards(jam.cards);
+  const { supabase, jam, recipe } = context;
+  const slots = fromPersistedChallengeCards(jam.cards, recipe);
   const durationHours = getChallengeDurationHours(slots);
   const timer = parseChallengeTimer(jam.timer) ?? (
     durationHours ? createChallengeTimer(new Date().toISOString(), durationHours) : null
@@ -349,7 +361,7 @@ export async function archiveCurrentChallenge(expectedVersion: number) {
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
+  const { supabase, jam, recipe } = context;
   const { data: archivedJam, error } = await supabase
     .from("challenges")
     .update({ status: "archived", version: jam.version + 1 })
@@ -389,8 +401,8 @@ async function mutateVisibleCards(
     return jamFailure(context.message);
   }
 
-  const { supabase, jam } = context;
-  const result = mutation(fromPersistedChallengeCards(jam.cards));
+  const { supabase, jam, recipe } = context;
+  const result = mutation(fromPersistedChallengeCards(jam.cards, recipe));
 
   if (!result.ok) {
     return jamFailure(result.message);
@@ -451,12 +463,20 @@ async function getOwnedCurrentJam(expectedVersion: number) {
     return { ok: false as const, message: staleJamMessage };
   }
 
-  return { ok: true as const, supabase, jam };
+  const recipe = getRecipeById(jam.mode_id);
+
+  if (!recipe) {
+    return { ok: false as const, message: "This Jam uses an unknown Recipe." };
+  }
+
+  return { ok: true as const, supabase, jam, recipe };
 }
 
 function jamSuccess(
   jam: {
     slug: string;
+    title: string;
+    mode_id: string;
     cards: Json;
     discarded_cards: Json;
     timer: Json | null;
@@ -466,10 +486,18 @@ function jamSuccess(
   },
   message: string,
 ) {
+  const recipe = getRecipeById(jam.mode_id);
+
+  if (!recipe) {
+    return jamFailure("This Jam uses an unknown Recipe.");
+  }
+
   return {
     ok: true as const,
     message,
-    slots: fromPersistedChallengeCards(jam.cards),
+    title: jam.title,
+    recipeId: recipe.id,
+    slots: fromPersistedChallengeCards(jam.cards, recipe),
     discardedCards: fromPersistedDiscardedCards(jam.discarded_cards),
     discardsRemaining: jam.rerolls_remaining,
     timer: parseChallengeTimer(jam.timer),
@@ -485,13 +513,15 @@ function databaseFailure(error: unknown, operation: string) {
 }
 
 function isValidPosition(position: number) {
-  return Number.isInteger(position) && position >= 0 && position < tinyChallengeMode.draws.length;
+  return Number.isInteger(position) && position >= 0;
 }
 
 function jamFailure(message: string) {
   return {
     ok: false as const,
     message,
+    title: null,
+    recipeId: null,
     slots: null,
     discardedCards: null,
     discardsRemaining: null,
@@ -510,7 +540,7 @@ function revalidateJamPages(slug: string) {
 
 function createChallengeSlug() {
   const randomPart = Math.random().toString(36).slice(2, 8);
-  return `tiny-${Date.now().toString(36)}-${randomPart}`;
+  return `jam-${Date.now().toString(36)}-${randomPart}`;
 }
 
 function formatCategory(category: string) {

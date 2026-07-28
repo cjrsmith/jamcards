@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cards } from "@/data/cards";
+import { getRecipeById } from "@/data/recipes";
 import {
   fromPersistedChallengeCards,
   fromPersistedDiscardedCards,
@@ -36,7 +37,7 @@ describe("persisted Jam cards", () => {
       { position: 0, category: "scope", card: scopeCard, revealed: false },
       { position: 1, category: "interaction", card: null, revealed: false },
       { position: 2, category: "visual", card: cards.find((card) => card.category === "visual")!, revealed: true },
-      { position: 3, category: "time", card: cards.find((card) => card.category === "time")!, revealed: false },
+      { position: 3, category: "time", card: cards.find((card) => card.category === "time" && card.difficulty === "easy" && card.enabled)!, revealed: false },
     ];
 
     const restored = fromPersistedChallengeCards(toPersistedChallengeCards(slots));
@@ -50,6 +51,34 @@ describe("persisted Jam cards", () => {
       cardId: slot.card?.id ?? null,
       revealed: slot.revealed,
     })));
+  });
+
+  it("round trips a non-Tiny Recipe using its persisted slot rules", () => {
+    const recipe = getRecipeById("design-jam")!;
+    const designCards = ["theme", "design-lens", "visual", "time"].map(
+      (category) => cards.find((card) =>
+        card.category === category && card.enabled &&
+        (category === "design-lens" || card.difficulty === "easy"),
+      )!,
+    );
+    const slots: ChallengeCardSlot[] = designCards.map((card, position) => ({
+      position,
+      category: card.category,
+      card,
+      revealed: position === 0,
+    }));
+
+    const restored = fromPersistedChallengeCards(
+      toPersistedChallengeCards(slots),
+      recipe,
+    );
+
+    expect(restored.map((slot) => slot.card?.category)).toEqual([
+      "theme",
+      "design-lens",
+      "visual",
+      "time",
+    ]);
   });
 
   it("round trips discard history", () => {

@@ -1,3 +1,4 @@
+import { DeckStackArtwork } from "@/components/DeckStackArtwork";
 import { categoryLabels } from "@/data/cardCategories";
 import type { CardCategory } from "@/types";
 
@@ -21,12 +22,7 @@ export function CategoryDeck({ category, position, enabled, onDeal }: CategoryDe
         aria-label={enabled ? `Deal a replacement from the ${label} deck` : `${label} deck`}
         onClick={onDeal}
       >
-        <span className="deck-layer deck-layer-back" aria-hidden="true" />
-        <span className="deck-layer deck-layer-middle" aria-hidden="true" />
-        <span className="deck-layer deck-layer-front">
-          <span className="deck-mark" aria-hidden="true">JC</span>
-          <strong>{label}</strong>
-        </span>
+        <DeckStackArtwork category={category} />
       </button>
       {enabled ? <small>Deal replacement</small> : null}
     </li>

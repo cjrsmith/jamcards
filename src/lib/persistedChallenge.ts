@@ -1,6 +1,6 @@
-import { tinyChallengeMode } from "@/data/challengeModes";
+import { defaultRecipe } from "@/data/recipes";
 import { cards } from "@/data/cards";
-import { getChallengeSlotCategories } from "@/lib/challenge";
+import { getChallengeSlotCategories, getChallengeSlots } from "@/lib/challenge";
 import type {
   ChallengeCardSlot,
   ChallengeMode,
@@ -31,13 +31,14 @@ export function toPersistedChallengeCards(
 
 export function fromPersistedChallengeCards(
   value: unknown,
-  mode: ChallengeMode = tinyChallengeMode,
+  mode: ChallengeMode = defaultRecipe,
 ): ChallengeCardSlot[] {
   if (!Array.isArray(value)) {
     return [];
   }
 
   const categories = getChallengeSlotCategories(mode);
+  const slotDefinitions = getChallengeSlots(mode);
 
   return categories.map((category, position) => {
     const valueAtPosition = value.find(
@@ -62,7 +63,14 @@ export function fromPersistedChallengeCards(
 
     const card = cards.find((candidateCard) => candidateCard.id === valueAtPosition.cardId);
 
-    if (!card || card.category !== category) {
+    const allowedDifficulties = slotDefinitions[position]?.allowedDifficulties;
+    const legacySlot = typeof valueAtPosition.revealed !== "boolean";
+
+    if (
+      !card ||
+      card.category !== category ||
+      (!legacySlot && allowedDifficulties && !allowedDifficulties.includes(card.difficulty))
+    ) {
       return { position, category, card: null, revealed: false };
     }
 

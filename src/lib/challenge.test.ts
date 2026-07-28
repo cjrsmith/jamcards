@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tinyChallengeMode } from "../data/challengeModes";
+import { recipes } from "../data/recipes";
 import { cards } from "../data/cards";
 import {
   createChallengeCardSlots,
@@ -11,6 +12,34 @@ import {
 } from "./challenge";
 import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "./challengeTimer";
 import type { ChallengeMode, DrawnChallengeCard, JamCard } from "../types";
+
+describe("Jam Recipes", () => {
+  it("deals the configured categories for every preset Recipe", () => {
+    for (const recipe of recipes) {
+      const dealtCards = drawChallengeCards(cards, recipe, () => 0);
+      const expectedCategories = recipe.draws.flatMap((draw) =>
+        Array.from({ length: draw.count }, () => draw.category),
+      );
+
+      expect(dealtCards.map((card) => card.category)).toEqual(expectedCategories);
+      expect(new Set(dealtCards.map((card) => card.id)).size).toBe(dealtCards.length);
+    }
+  });
+
+  it("has enough eligible cards for every Recipe slot and three discards", () => {
+    for (const recipe of recipes) {
+      for (const draw of recipe.draws) {
+        const eligibleCards = cards.filter((card) =>
+          card.enabled &&
+          card.category === draw.category &&
+          (!draw.allowedDifficulties || draw.allowedDifficulties.includes(card.difficulty)),
+        );
+
+        expect(eligibleCards.length).toBeGreaterThan(recipe.rerollsAllowed);
+      }
+    }
+  });
+});
 
 describe("drawChallengeCards", () => {
   it("draws one card for each Tiny Challenge category", () => {

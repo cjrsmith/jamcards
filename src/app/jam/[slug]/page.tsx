@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { JamCardsTable } from "@/components/JamCardsTable";
+import { getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,9 +27,15 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
     notFound();
   }
 
+  const recipe = getRecipeById(jam.mode_id);
+
+  if (!recipe) {
+    notFound();
+  }
+
   return (
     <JamCardsTable
-      initialSlots={fromPersistedChallengeCards(jam.cards)}
+      initialSlots={fromPersistedChallengeCards(jam.cards, recipe)}
       initialDiscardedCards={[]}
       canEdit={false}
       publicSlug={jam.slug}
@@ -37,6 +44,8 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
       initialDiscardsRemaining={jam.rerolls_remaining}
       initialNow={new Date().toISOString()}
       initialVersion={jam.version}
+      initialTitle={jam.title}
+      initialRecipeId={jam.mode_id}
       view="public"
     />
   );

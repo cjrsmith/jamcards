@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { JamCardsTable } from "@/components/JamCardsTable";
+import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
 import {
   fromPersistedChallengeCards,
@@ -19,7 +20,7 @@ export default async function ConcoctPage() {
 
   const { data: currentJam, error } = await supabase
     .from("challenges")
-    .select("cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
+    .select("title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
     .eq("owner_id", user.id)
     .eq("status", "current")
     .maybeSingle();
@@ -28,9 +29,17 @@ export default async function ConcoctPage() {
     throw new Error("The current Jam could not be loaded.");
   }
 
+  const recipe = currentJam
+    ? getRecipeById(currentJam.mode_id)
+    : defaultRecipe;
+
+  if (!recipe) {
+    throw new Error("This Jam uses an unknown Recipe.");
+  }
+
   return (
     <JamCardsTable
-      initialSlots={fromPersistedChallengeCards(currentJam?.cards)}
+      initialSlots={fromPersistedChallengeCards(currentJam?.cards, recipe)}
       initialDiscardedCards={fromPersistedDiscardedCards(
         currentJam?.discarded_cards,
       )}
@@ -41,6 +50,8 @@ export default async function ConcoctPage() {
       initialDiscardsRemaining={currentJam?.rerolls_remaining ?? 0}
       initialNow={new Date().toISOString()}
       initialVersion={currentJam?.version ?? 0}
+      initialTitle={currentJam?.title ?? null}
+      initialRecipeId={currentJam?.mode_id ?? null}
       view="concoct"
     />
   );

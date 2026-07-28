@@ -1,4 +1,5 @@
 import { JamCardsTable } from "@/components/JamCardsTable";
+import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
 import {
   fromPersistedChallengeCards,
@@ -17,7 +18,7 @@ export default async function Home() {
   if (user) {
     const { data, error } = await supabase
       .from("challenges")
-      .select("cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
+      .select("title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
       .eq("owner_id", user.id)
       .in("status", ["current", "finalised"])
       .order("updated_at", { ascending: false })
@@ -47,10 +48,17 @@ export default async function Home() {
   }
 
   const currentJam = ownJam ?? featuredJam;
+  const recipe = currentJam
+    ? getRecipeById(currentJam.mode_id)
+    : defaultRecipe;
+
+  if (!recipe) {
+    throw new Error("This Jam uses an unknown Recipe.");
+  }
 
   return (
     <JamCardsTable
-      initialSlots={fromPersistedChallengeCards(currentJam?.cards)}
+      initialSlots={fromPersistedChallengeCards(currentJam?.cards, recipe)}
       initialDiscardedCards={fromPersistedDiscardedCards(
         ownJam?.discarded_cards,
       )}
@@ -61,6 +69,8 @@ export default async function Home() {
       initialDiscardsRemaining={currentJam?.rerolls_remaining ?? 0}
       initialNow={new Date().toISOString()}
       initialVersion={currentJam?.version ?? 0}
+      initialTitle={currentJam?.title ?? null}
+      initialRecipeId={currentJam?.mode_id ?? null}
       view="home"
     />
   );

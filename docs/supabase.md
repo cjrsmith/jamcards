@@ -37,15 +37,16 @@ npx supabase db push
 
 Current migrations provide:
 
-- persisted Jam card slots, reveal state, discard history, and timers;
+- persisted Jam card slots, reveal state, discard history, names, and timers;
 - `current`, `finalised`, and `archived` lifecycle states;
-- three discards for Tiny Jam;
+- validated Tiny, Design, and Build Recipe definitions;
+- Recipe-specific deck categories, difficulties, and discard allowances;
 - versioned compare-and-swap mutations;
 - sanitized public reads that conceal face-down card IDs;
 - owner-only writes and immutable locked-in Jams;
 - database validation for card slots, discard spending, replacements, and status transitions.
 
-The card library remains version-controlled TypeScript. Dealt slots and discard history stay in validated JSON while only Tiny Jam exists. A database card catalog or narrow mutation RPCs will be required before untrusted multi-user competitive play, because authenticated owners can currently call their own row policies directly.
+The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
 ## Access Model
 

@@ -65,6 +65,7 @@ export interface Database {
         Returns: Array<{
           slug: string;
           title: string;
+          mode_id: string;
           cards: Json;
           timer: Json | null;
           status: string;
@@ -77,6 +78,7 @@ export interface Database {
         Returns: Array<{
           slug: string;
           title: string;
+          mode_id: string;
           cards: Json;
           timer: Json | null;
           status: string;

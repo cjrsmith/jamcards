@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   archiveCurrentChallenge,
+  dealJam,
   dealReplacementCard,
-  dealTinyJam,
   discardChallengeCard,
   finaliseCurrentChallenge,
   revealAllChallengeCards,
@@ -13,10 +13,11 @@ import {
   saveChallengeTimer,
 } from "@/app/challenge-actions";
 import { CategoryDeck } from "@/components/CategoryDeck";
+import { ConcoctSetup } from "@/components/ConcoctSetup";
 import { JamFlipClock } from "@/components/JamFlipClock";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { categoryLabels } from "@/data/cardCategories";
-import { tinyChallengeMode } from "@/data/challengeModes";
+import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { getChallengeSlotCategories } from "@/lib/challenge";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
 import type {
@@ -25,7 +26,7 @@ import type {
   DiscardedChallengeCard,
 } from "@/types";
 
-type JamMutationResult = Awaited<ReturnType<typeof dealTinyJam>>;
+type JamMutationResult = Awaited<ReturnType<typeof dealJam>>;
 
 interface JamCardsTableProps {
   initialSlots: ChallengeCardSlot[];
@@ -37,6 +38,8 @@ interface JamCardsTableProps {
   initialDiscardsRemaining: number;
   initialVersion: number;
   initialNow: string;
+  initialTitle: string | null;
+  initialRecipeId: string | null;
   view: "home" | "concoct" | "public";
 }
 
@@ -50,6 +53,8 @@ export function JamCardsTable({
   initialDiscardsRemaining,
   initialVersion,
   initialNow,
+  initialTitle,
+  initialRecipeId,
   view,
 }: JamCardsTableProps) {
   const [slots, setSlots] = useState(initialSlots);
@@ -59,6 +64,8 @@ export function JamCardsTable({
   const [discardsRemaining, setDiscardsRemaining] = useState(initialDiscardsRemaining);
   const [publicSlug, setPublicSlug] = useState(initialPublicSlug);
   const [jamVersion, setJamVersion] = useState(initialVersion);
+  const [jamTitle, setJamTitle] = useState(initialTitle ?? defaultRecipe.name);
+  const [recipeId, setRecipeId] = useState(initialRecipeId ?? defaultRecipe.id);
   const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [scheduledStartInput, setScheduledStartInput] = useState("");
@@ -80,6 +87,8 @@ export function JamCardsTable({
     setDiscardsRemaining(initialDiscardsRemaining);
     setPublicSlug(initialPublicSlug);
     setJamVersion(initialVersion);
+    setJamTitle(initialTitle ?? defaultRecipe.name);
+    setRecipeId(initialRecipeId ?? defaultRecipe.id);
   }, [
     initialDiscardedCards,
     initialDiscardsRemaining,
@@ -88,6 +97,8 @@ export function JamCardsTable({
     initialStatus,
     initialTimer,
     initialVersion,
+    initialTitle,
+    initialRecipeId,
   ]);
 
   useEffect(() => {
@@ -147,9 +158,10 @@ export function JamCardsTable({
     (!startsAt || now >= startsAt);
   const hasHiddenCards = slots.some((slot) => slot.card && !slot.revealed);
   const timeSlot = slots.find((slot) => slot.category === "time");
+  const activeRecipe = getRecipeById(recipeId) ?? defaultRecipe;
   const categories = hasJam
     ? slots.map((slot) => slot.category)
-    : getChallengeSlotCategories(tinyChallengeMode);
+    : getChallengeSlotCategories(activeRecipe);
   const jamState = getJamState(challengeStatus, challengeTimer, now);
 
   function performMutation(
@@ -169,6 +181,8 @@ export function JamCardsTable({
           setChallengeStatus(result.status);
           setPublicSlug(result.slug);
           setJamVersion(result.version);
+          setJamTitle(result.title);
+          setRecipeId(result.recipeId);
 
           if (clearSelection) {
             setSelectedPosition(null);
@@ -247,7 +261,7 @@ export function JamCardsTable({
     });
 
     try {
-      await window.navigator.clipboard.writeText([tinyChallengeMode.name, "", ...lines].join("\n"));
+      await window.navigator.clipboard.writeText([jamTitle, `Recipe: ${activeRecipe.name}`, "", ...lines].join("\n"));
       setStatusMessage("Jam copied.");
     } catch {
       setStatusMessage("Copy failed. Copy the cards manually.");
@@ -272,25 +286,22 @@ export function JamCardsTable({
       <main id="main-content" className="jam-screen jam-screen-empty">
         <section className="empty-jam-stage" aria-labelledby="empty-jam-title">
           <p className="stage-kicker">{view === "concoct" ? "Concoct" : "JamCards"}</p>
-          <h1 id="empty-jam-title">
+          <h1 id="empty-jam-title" tabIndex={-1}>
             {view === "concoct" ? "Concoct a Jam" : "No Jam is active."}
           </h1>
           {view === "concoct" ? (
-            <>
-              <div className="recipe-summary">
-                <strong>Tiny Jam</strong>
-                <span>4 cards · 3 discards</span>
-              </div>
-              <button
-                className="primary-action"
-                id="deal-jam-button"
-                type="button"
-                disabled={isPending}
-                onClick={() => performMutation(dealTinyJam)}
-              >
-                Deal
-              </button>
-            </>
+            <ConcoctSetup
+              disabled={isPending}
+              onDeal={(selectedRecipeId, title) =>
+                performMutation(
+                  () => dealJam(selectedRecipeId, title),
+                  true,
+                  () => window.requestAnimationFrame(() => {
+                    document.getElementById("jam-title")?.focus();
+                  }),
+                )
+              }
+            />
           ) : (
             <a className="primary-action" href="/concoct">
               Concoct a Jam
@@ -298,9 +309,6 @@ export function JamCardsTable({
           )}
         </section>
 
-        {view === "concoct" ? (
-          <DeckDock categories={categories} slots={[]} disabled onDeal={dealFromDeck} />
-        ) : null}
 
         <p className="jam-message" role="status" aria-live="polite">
           {isPending ? "Dealing Jam..." : statusMessage}
@@ -314,7 +322,11 @@ export function JamCardsTable({
       <section className="jam-stage" aria-labelledby="jam-title">
         <header className="jam-heading">
           <p className="stage-kicker">{jamState}</p>
-          <h1 id="jam-title">{tinyChallengeMode.name}</h1>
+          <h1 id="jam-title" tabIndex={-1}>{jamTitle}</h1>
+          <div className="recipe-stamp">
+            <span>Recipe · {activeRecipe.name}</span>
+            <span>{categories.map((category) => categoryLabels[category]).join(" · ")}</span>
+          </div>
         </header>
 
         {challengeTimer ? <JamFlipClock timer={challengeTimer} now={now} /> : null}
@@ -442,8 +454,10 @@ export function JamCardsTable({
                       setDiscardsRemaining(0);
                       setPublicSlug(null);
                       setJamVersion(0);
+                      setJamTitle(defaultRecipe.name);
+                      setRecipeId(defaultRecipe.id);
                       window.requestAnimationFrame(() => {
-                        document.getElementById("deal-jam-button")?.focus();
+                        document.getElementById("empty-jam-title")?.focus();
                       });
                     },
                   )
