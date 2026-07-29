@@ -48,7 +48,9 @@ Current migrations provide:
 - owner-only, one-game-per-Jam publication through an authenticated RPC;
 - private owner Shelf reads and sanitized public Game projections;
 - explicit, owner-revocable Jamverse publication records;
-- bounded public Jamverse directory and timer-boundary projections.
+- bounded public Jamverse directory and timer-boundary projections;
+- explicitly published creator profiles with tombstoned public handles;
+- public creator Shelves projected only from effective Jamverse listings.
 
 The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
@@ -71,3 +73,11 @@ The first submission slice is manual and create-only. It does not fetch submitte
 Starting or scheduling a Jam uses an authenticated atomic RPC that commits the immutable Jam and optionally creates its Jamverse publication record. Existing finalised Jams are not backfilled. Owners can list or unlist their finalised Jams through a separate authenticated RPC; moderation state remains independent of owner consent.
 
 The anonymous directory is read through bounded security-definer RPCs rather than table access. Lifecycle is derived from database time: scheduled Jams are upcoming, started timed or untimed Jams are active, elapsed timed Jams without a Game are expired, and listed Jams with a submitted Game are completed. The public page RPC returns directory entries and boundary metadata from one database statement, so filtered pages, including empty results, refresh consistently when Jams enter or leave a lifecycle state. Card sanitization reconstructs an allowlisted public slot shape and treats malformed or legacy non-canonical slots as concealed.
+
+## Creator Profiles
+
+Creator profiles are separate from authentication identity and are never inferred from email or auth metadata. Owners explicitly save a lowercase ASCII handle, display name, and optional plain-text bio, then publish the profile separately. Handles are reserved in a private registry, become immutable after first publication, and remain tombstoned after account deletion to prevent public URL takeover.
+
+Publishing a profile adds optional creator attribution to the owner's currently listed Jamverse entries and exposes `/creator/[handle]`. The public creator RPC returns only active/upcoming listed Jams and completed Games whose Jamverse publication remains effective and permits Game inclusion. It returns sanitized cards and public slugs, but no owner UUIDs, email, external URLs, descriptions, or remote thumbnails. Current Jams and completed Games use independent bounded pagination.
+
+Unpublishing hides the creator route, bylines, and public Shelf. It does not unlist Jams or disable direct Jam/Game links. Moderation visibility is independent from owner publication intent, and blocked owners retain the ability to revoke publication.

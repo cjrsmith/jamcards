@@ -28,7 +28,6 @@ describe("buildJamverseHref", () => {
   });
 });
 
-
 describe("parseJamversePagePayload", () => {
   it("accepts an empty page with independent boundary metadata", () => {
     expect(parseJamversePagePayload({
@@ -40,6 +39,29 @@ describe("parseJamversePagePayload", () => {
       evaluated_at: "2026-07-29T12:00:00.000Z",
       next_boundary_at: "2026-07-29T13:00:00.000Z",
     });
+  });
+
+  it("parses optional published creator attribution", () => {
+    const page = parseJamversePagePayload({
+      entries: [{
+        jam_slug: "jam-example",
+        jam_title: "Example Jam",
+        mode_id: "tiny-challenge",
+        cards: [],
+        starts_at: null,
+        ends_at: null,
+        directory_state: "active",
+        game_slug: null,
+        game_title: null,
+        game_completed_on: null,
+        game_published_at: null,
+        creator: { handle: "pixel-witch", display_name: "Pixel Witch" },
+      }],
+      evaluated_at: "2026-07-29T12:00:00.000Z",
+      next_boundary_at: null,
+    });
+
+    expect(page?.entries[0].creator?.handle).toBe("pixel-witch");
   });
 
   it("rejects malformed directory entries", () => {

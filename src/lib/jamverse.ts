@@ -55,6 +55,11 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+export interface JamverseCreator {
+  handle: string;
+  display_name: string;
+}
+
 export interface JamverseDirectoryRow {
   jam_slug: string;
   jam_title: string;
@@ -67,6 +72,7 @@ export interface JamverseDirectoryRow {
   game_title: string | null;
   game_completed_on: string | null;
   game_published_at: string | null;
+  creator: JamverseCreator | null;
 }
 
 export interface JamversePagePayload {
@@ -97,7 +103,8 @@ export function parseJamversePagePayload(value: unknown): JamversePagePayload | 
       !isNullableString(entry.game_slug) ||
       !isNullableString(entry.game_title) ||
       !isNullableString(entry.game_completed_on) ||
-      !isNullableDateString(entry.game_published_at)
+      !isNullableDateString(entry.game_published_at) ||
+      !isNullableCreator(entry.creator)
     ) {
       return [];
     }
@@ -114,6 +121,7 @@ export function parseJamversePagePayload(value: unknown): JamversePagePayload | 
       game_title: entry.game_title,
       game_completed_on: entry.game_completed_on,
       game_published_at: entry.game_published_at,
+      creator: entry.creator,
     }];
   });
 
@@ -126,6 +134,14 @@ export function parseJamversePagePayload(value: unknown): JamversePagePayload | 
     evaluated_at: value.evaluated_at,
     next_boundary_at: value.next_boundary_at,
   };
+}
+
+function isNullableCreator(value: unknown): value is JamverseCreator | null {
+  return value === null || (
+    isRecord(value) &&
+    typeof value.handle === "string" &&
+    typeof value.display_name === "string"
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

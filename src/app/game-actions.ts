@@ -73,6 +73,7 @@ export async function submitGame(input: unknown) {
   revalidatePath("/");
   revalidatePath("/shelf");
   revalidatePath("/jamverse");
+  revalidatePath("/creator/[handle]", "page");
   revalidatePath(`/game/${gameSlug}`);
 
   return {

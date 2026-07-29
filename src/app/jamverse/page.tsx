@@ -64,6 +64,10 @@ export default async function JamversePage({ searchParams }: JamversePageProps) 
       gameSlug: row.game_slug,
       gameTitle: row.game_title,
       completedOn: row.game_completed_on,
+      creator: row.creator ? {
+        handle: row.creator.handle,
+        displayName: row.creator.display_name,
+      } : null,
     }];
   });
   const evaluatedAt = page.evaluated_at;

@@ -540,6 +540,7 @@ function revalidateJamPages(slug: string) {
   revalidatePath("/");
   revalidatePath("/concoct");
   revalidatePath("/jamverse");
+  revalidatePath("/creator/[handle]", "page");
   revalidatePath(`/jam/${slug}`);
 }
 

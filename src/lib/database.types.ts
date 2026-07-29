@@ -57,6 +57,48 @@ export interface Database {
         };
         Relationships: [];
       };
+      creator_handles: {
+        Row: { handle: string; owner_id: string | null; claimed_at: string };
+        Insert: { handle: string; owner_id?: string | null; claimed_at?: string };
+        Update: { handle?: string; owner_id?: string | null; claimed_at?: string };
+        Relationships: [];
+      };
+      creator_profiles: {
+        Row: {
+          owner_id: string;
+          handle: string;
+          display_name: string;
+          bio: string | null;
+          published_at: string | null;
+          unpublished_at: string | null;
+          moderation_status: "visible" | "blocked";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          owner_id: string;
+          handle: string;
+          display_name: string;
+          bio?: string | null;
+          published_at?: string | null;
+          unpublished_at?: string | null;
+          moderation_status?: "visible" | "blocked";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          owner_id?: string;
+          handle?: string;
+          display_name?: string;
+          bio?: string | null;
+          published_at?: string | null;
+          unpublished_at?: string | null;
+          moderation_status?: "visible" | "blocked";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       jamverse_publications: {
         Row: {
           challenge_id: string;
@@ -132,6 +174,25 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      get_my_creator_profile: { Args: Record<string, never>; Returns: Json };
+      save_creator_profile: {
+        Args: { p_handle: string; p_display_name: string; p_bio: string };
+        Returns: Json;
+      };
+      set_creator_profile_publication: {
+        Args: { p_published: boolean };
+        Returns: Json;
+      };
+      get_public_creator_page: {
+        Args: {
+          p_handle: string;
+          p_jam_limit: number;
+          p_jam_offset: number;
+          p_game_limit: number;
+          p_game_offset: number;
+        };
+        Returns: Json;
+      };
       finalise_current_jam: {
         Args: {
           p_challenge_id: string;

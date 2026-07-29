@@ -76,7 +76,7 @@ A Shelf contains completed Jams and their games. A Jam whose timer has expired w
 
 ### Profiles And Creators
 
-A public creator profile contains identity, current public Jam, Shelf, participated Jams, and submitted games. A searchable creator directory comes after the core Jam and submission loops work.
+A public creator profile is an explicit owner-published identity with a stable handle, display name, short bio, active/upcoming listed Jams, and a public Shelf derived only from listed completed Jams. Unpublishing the profile removes creator attribution and the public Shelf without changing Jamverse listings or direct links. Participation, creator search, follows, avatars, and social statistics remain later work.
 
 ### Jam And Game Pages
 

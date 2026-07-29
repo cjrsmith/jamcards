@@ -14,6 +14,7 @@ export interface JamverseEntryData {
   gameSlug: string | null;
   gameTitle: string | null;
   completedOn: string | null;
+  creator: { handle: string; displayName: string } | null;
 }
 
 export function JamverseEntry({ entry }: { entry: JamverseEntryData }) {
@@ -32,6 +33,11 @@ export function JamverseEntry({ entry }: { entry: JamverseEntryData }) {
         <span className="jamverse-state">{formatState(entry.state)}</span>
         <h2>{entry.jamTitle}</h2>
         <p>Recipe · {entry.recipeName}</p>
+        {entry.creator ? (
+          <Link className="jamverse-creator-link" href={`/creator/${entry.creator.handle}`}>
+            By {entry.creator.displayName} · @{entry.creator.handle}
+          </Link>
+        ) : null}
       </div>
 
       <div className="jamverse-timing">
