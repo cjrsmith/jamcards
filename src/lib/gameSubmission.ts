@@ -1,0 +1,191 @@
+export interface GameSubmissionInput {
+  title: string;
+  gameUrl: string;
+  sourceUrl: string;
+  completedOn: string;
+  description: string;
+  thumbnailUrl: string;
+}
+
+export type GameSubmissionValidation =
+  | { ok: true; value: GameSubmissionInput }
+  | { ok: false; errors: Record<string, string> };
+
+export function validateGameSubmission(
+  input: Record<string, unknown>,
+  today = new Date().toISOString().slice(0, 10),
+): GameSubmissionValidation {
+  const title = normalizeText(input.title);
+  const gameUrl = normalizeText(input.gameUrl);
+  const sourceUrl = normalizeText(input.sourceUrl);
+  const completedOn = normalizeText(input.completedOn);
+  const description = normalizeDescription(input.description);
+  const thumbnailUrl = normalizeText(input.thumbnailUrl);
+  const errors: Record<string, string> = {};
+
+  if (!title || countCodePoints(title) > 120 || hasUnsafeText(title)) {
+    errors.title = "Enter a title of 120 characters or fewer.";
+  }
+
+  const normalizedGameUrl = validateHttpsUrl(gameUrl);
+  if (!normalizedGameUrl) {
+    errors.gameUrl = "Enter a valid HTTPS game or project URL.";
+  }
+
+  const normalizedSourceUrl = sourceUrl ? validateHttpsUrl(sourceUrl) : "";
+  if (sourceUrl && !normalizedSourceUrl) {
+    errors.sourceUrl = "Enter a valid HTTPS source URL.";
+  }
+
+  if (!isCalendarDate(completedOn) || completedOn > today) {
+    errors.completedOn = "Choose a valid completion date that is not in the future.";
+  }
+
+  if (!description || countCodePoints(description) > 4000 || hasUnsafeText(description, true)) {
+    errors.description = "Enter a description of 4,000 characters or fewer.";
+  }
+
+  const normalizedThumbnailUrl = thumbnailUrl ? validateThumbnailUrl(thumbnailUrl) : "";
+  if (thumbnailUrl && !normalizedThumbnailUrl) {
+    errors.thumbnailUrl = "Use an HTTPS image hosted by Itch.io or GitHub.";
+  }
+
+  if (Object.keys(errors).length > 0 || !normalizedGameUrl) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      title,
+      gameUrl: normalizedGameUrl,
+      sourceUrl: normalizedSourceUrl ?? "",
+      completedOn,
+      description,
+      thumbnailUrl: normalizedThumbnailUrl ?? "",
+    },
+  };
+}
+
+export function isJamAwaitingSubmission(
+  status: string,
+  timer: { endsAt: string } | null,
+  hasSubmission: boolean,
+  now: Date,
+) {
+  if (status !== "finalised" || hasSubmission) {
+    return false;
+  }
+
+  if (!timer) {
+    return true;
+  }
+
+  const endsAt = new Date(timer.endsAt);
+  return !Number.isNaN(endsAt.getTime()) && now >= endsAt;
+}
+
+function validateHttpsUrl(value: string) {
+  if (!value || value.length > 2048 || /[\u0000-\u0020\u007f]/.test(value)) {
+    return null;
+  }
+
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.hash ||
+      url.search.includes("%") ||
+      (url.port && url.port !== "443") ||
+      isPrivateHostname(hostname) ||
+      hasSecretQueryParameter(url)
+    ) {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function validateThumbnailUrl(value: string) {
+  const normalized = validateHttpsUrl(value);
+
+  if (!normalized) {
+    return null;
+  }
+
+  const hostname = new URL(normalized).hostname.toLowerCase();
+  return hostname.endsWith(".itch.zone") || hostname.endsWith(".githubusercontent.com")
+    ? normalized
+    : null;
+}
+
+function isPrivateHostname(hostname: string) {
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".") ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname.includes(":")
+  ) {
+    return true;
+  }
+
+  if (hostname === "::1" || hostname === "[::1]") {
+    return true;
+  }
+
+  const parts = hostname.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    return false;
+  }
+
+  return (
+    parts[0] === 0 ||
+    parts[0] === 10 ||
+    parts[0] === 127 ||
+    (parts[0] === 169 && parts[1] === 254) ||
+    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168) ||
+    (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127)
+  );
+}
+
+function hasSecretQueryParameter(url: URL) {
+  const secretNames = ["access_token", "token", "signature", "sig", "api_key", "auth", "x-amz-signature", "x-goog-signature"];
+  return [...url.searchParams.keys()].some((key) => secretNames.includes(key.toLowerCase()));
+}
+
+function normalizeText(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeDescription(value: unknown) {
+  return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
+}
+
+function hasUnsafeText(value: string, allowNewlines = false) {
+  const pattern = allowNewlines
+    ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/
+    : /[\u0000-\u001f\u007f\u2028\u2029]/;
+  return pattern.test(value);
+}
+
+function countCodePoints(value: string) {
+  return [...value].length;
+}
+
+function isCalendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}

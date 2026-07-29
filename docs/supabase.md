@@ -44,7 +44,9 @@ Current migrations provide:
 - versioned compare-and-swap mutations;
 - sanitized public reads that conceal face-down card IDs;
 - owner-only writes and immutable locked-in Jams;
-- database validation for card slots, discard spending, replacements, and status transitions.
+- database validation for card slots, discard spending, replacements, and status transitions;
+- owner-only, one-game-per-Jam publication through an authenticated RPC;
+- private owner Shelf reads and sanitized public Game projections.
 
 The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
@@ -53,3 +55,10 @@ The card library and Recipe presentation remain version-controlled TypeScript, m
 Anonymous visitors read current and locked-in Jams through sanitized RPCs rather than direct table access. Face-down identities remain concealed until explicitly revealed or until a scheduled Jam starts. Authenticated users can create and mutate only their own current Jam. Locked-in and archived Jams cannot be changed, and direct deletion is disabled.
 
 Direct-link visibility is not the same as Jamverse publication. Jamverse should use an explicit publication field when discovery is implemented.
+
+
+## Game Submissions
+
+Game submissions are stored separately from immutable finalised Jams. A timed Jam becomes eligible after its timer expires; an untimed finalised Jam is immediately eligible. The database RPC derives ownership from `auth.uid()`, enforces one game per Jam, validates completion dates and public HTTPS URLs, and returns a random public Game slug.
+
+The first submission slice is manual and create-only. It does not fetch submitted URLs, import Itch.io metadata, optimize remote images, or accept file uploads. Thumbnail rendering is restricted to approved Itch.io and GitHub asset hosts.

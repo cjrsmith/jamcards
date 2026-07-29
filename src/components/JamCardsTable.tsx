@@ -14,12 +14,14 @@ import {
 } from "@/app/challenge-actions";
 import { CategoryDeck } from "@/components/CategoryDeck";
 import { ConcoctSetup } from "@/components/ConcoctSetup";
+import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { JamFlipClock } from "@/components/JamFlipClock";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { categoryLabels } from "@/data/cardCategories";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { getChallengeSlotCategories } from "@/lib/challenge";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
+import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
 import type {
   ChallengeCardSlot,
   ChallengeStatus,
@@ -40,6 +42,16 @@ interface JamCardsTableProps {
   initialNow: string;
   initialTitle: string | null;
   initialRecipeId: string | null;
+  isOwner: boolean;
+  submissionPrompt: {
+    challengeId: string;
+    jamSlug: string;
+    jamTitle: string;
+    status: string;
+    timer: ChallengeTimer | null;
+    minimumCompletedOn: string;
+  } | null;
+  dismissalScope: string;
   view: "home" | "concoct" | "public";
 }
 
@@ -55,6 +67,9 @@ export function JamCardsTable({
   initialNow,
   initialTitle,
   initialRecipeId,
+  isOwner,
+  submissionPrompt,
+  dismissalScope,
   view,
 }: JamCardsTableProps) {
   const [slots, setSlots] = useState(initialSlots);
@@ -75,9 +90,29 @@ export function JamCardsTable({
   const router = useRouter();
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setNow(new Date()), 1000);
+    const serverStart = new Date(initialNow).getTime();
+    const clientStart = window.performance.now();
+    setNow(new Date(serverStart));
+    const intervalId = window.setInterval(() => {
+      setNow(new Date(serverStart + window.performance.now() - clientStart));
+    }, 1000);
     return () => window.clearInterval(intervalId);
-  }, []);
+  }, [initialNow]);
+
+  useEffect(() => {
+    function refreshAfterResume() {
+      if (document.visibilityState === "visible") {
+        router.refresh();
+      }
+    }
+
+    document.addEventListener("visibilitychange", refreshAfterResume);
+    window.addEventListener("pageshow", refreshAfterResume);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshAfterResume);
+      window.removeEventListener("pageshow", refreshAfterResume);
+    };
+  }, [router]);
 
   useEffect(() => {
     setSlots(initialSlots);
@@ -163,6 +198,14 @@ export function JamCardsTable({
     ? slots.map((slot) => slot.category)
     : getChallengeSlotCategories(activeRecipe);
   const jamState = getJamState(challengeStatus, challengeTimer, now);
+  const awaitingSubmission = submissionPrompt
+    ? isJamAwaitingSubmission(
+        submissionPrompt.status,
+        submissionPrompt.timer,
+        false,
+        now,
+      )
+    : false;
 
   function performMutation(
     mutation: () => Promise<JamMutationResult>,
@@ -469,6 +512,20 @@ export function JamCardsTable({
           </div>
         ) : null}
 
+        {isOwner && submissionPrompt ? (
+          <div className="game-submission-gate">
+            <GameSubmissionGate
+              challengeId={submissionPrompt.challengeId}
+              jamSlug={submissionPrompt.jamSlug}
+              jamTitle={submissionPrompt.jamTitle}
+              eligible={awaitingSubmission}
+              automatic={view === "home"}
+              dismissalScope={dismissalScope}
+              minimumCompletedOn={submissionPrompt.minimumCompletedOn}
+            />
+          </div>
+        ) : null}
+
         <div className="jam-utilities">
           <button className="text-action" type="button" onClick={copyJam}>
             Copy Jam
@@ -549,7 +606,7 @@ function getJamState(
   }
 
   if (!timer) {
-    return "Active Jam";
+    return "Untimed Jam";
   }
 
   const currentTime = now;

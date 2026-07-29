@@ -181,6 +181,6 @@ The cards remain the visual and interaction focus.
 
 ## Current Transitional State
 
-The current implementation supports named Jams and three selectable preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists face-down cards, individual and whole-hand reveals, three limited discards, optional empty slots, category-deck replacements, Time-card-derived scheduling, irreversible start, and sanitized public links. Home and Concoct use the physical card-table structure from the product wireframes. It does not yet support custom Recipes, game submissions, profiles, participation, or intentional Jamverse publication.
+The current implementation supports named Jams and three selectable preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists face-down cards, reveals, limited discards, category-deck replacements, Time-card-derived scheduling, irreversible start, and sanitized public links. Expired timed Jams and untimed finalised Jams can receive one manually entered game submission, appear as awaiting or completed entries on My Shelf, and link to a public Game page. It does not yet support custom Recipes, automatic Itch.io metadata, image uploads, submission editing, profiles, participation, or intentional Jamverse publication.
 
 Internal code and database names may continue using `challenge` during this transition. Product-facing language should use Jam consistently.

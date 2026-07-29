@@ -46,6 +46,9 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
       initialVersion={jam.version}
       initialTitle={jam.title}
       initialRecipeId={jam.mode_id}
+      isOwner={false}
+      submissionPrompt={null}
+      dismissalScope="public"
       view="public"
     />
   );

@@ -20,7 +20,7 @@ export default async function ConcoctPage() {
 
   const { data: currentJam, error } = await supabase
     .from("challenges")
-    .select("title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
+    .select("id, title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
     .eq("owner_id", user.id)
     .eq("status", "current")
     .maybeSingle();
@@ -52,6 +52,9 @@ export default async function ConcoctPage() {
       initialVersion={currentJam?.version ?? 0}
       initialTitle={currentJam?.title ?? null}
       initialRecipeId={currentJam?.mode_id ?? null}
+      isOwner
+      submissionPrompt={null}
+      dismissalScope="concoct"
       view="concoct"
     />
   );

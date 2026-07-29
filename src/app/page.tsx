@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { JamCardsTable } from "@/components/JamCardsTable";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
+import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
 import {
   fromPersistedChallengeCards,
   fromPersistedDiscardedCards,
@@ -18,7 +20,7 @@ export default async function Home() {
   if (user) {
     const { data, error } = await supabase
       .from("challenges")
-      .select("title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
+      .select("id, title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
       .eq("owner_id", user.id)
       .in("status", ["current", "finalised"])
       .order("updated_at", { ascending: false })
@@ -30,6 +32,60 @@ export default async function Home() {
     }
 
     ownJam = data;
+  }
+
+  let submissionPrompt = null;
+
+  if (user) {
+    const [{ data: finalisedJams, error: jamsError }, { data: games, error: gamesError }] = await Promise.all([
+      supabase
+        .from("challenges")
+        .select("id, slug, title, timer, status, updated_at")
+        .eq("owner_id", user.id)
+        .eq("status", "finalised")
+        .order("updated_at", { ascending: false }),
+      supabase
+        .from("games")
+        .select("challenge_id")
+        .eq("owner_id", user.id),
+    ]);
+
+    if (jamsError || gamesError) {
+      throw new Error("The Jam submission state could not be loaded.");
+    }
+
+    const submittedChallengeIds = new Set((games ?? []).map((game) => game.challenge_id));
+    const unsubmittedJams = (finalisedJams ?? []).filter(
+      (jam) => !submittedChallengeIds.has(jam.id),
+    );
+    const serverNow = new Date();
+    const eligibleJam = unsubmittedJams.find((jam) =>
+      isJamAwaitingSubmission(
+        jam.status,
+        parseChallengeTimer(jam.timer),
+        false,
+        serverNow,
+      ),
+    );
+    const candidate = eligibleJam ?? unsubmittedJams
+      .filter((jam) => parseChallengeTimer(jam.timer))
+      .sort((first, second) =>
+        new Date(parseChallengeTimer(first.timer)!.endsAt).getTime() -
+        new Date(parseChallengeTimer(second.timer)!.endsAt).getTime(),
+      )[0];
+
+    if (candidate) {
+      submissionPrompt = {
+        challengeId: candidate.id,
+        jamSlug: candidate.slug,
+        jamTitle: candidate.title,
+        status: candidate.status,
+        timer: parseChallengeTimer(candidate.timer),
+        minimumCompletedOn: (
+          parseChallengeTimer(candidate.timer)?.startsAt ?? candidate.updated_at
+        ).slice(0, 10),
+      };
+    }
   }
 
   const featuredOwnerId = process.env.JAMCARDS_FEATURED_OWNER_ID;
@@ -48,6 +104,8 @@ export default async function Home() {
   }
 
   const currentJam = ownJam ?? featuredJam;
+  const cookieStore = await cookies();
+  const dismissalScope = cookieStore.get("jamcards-login-session")?.value ?? "current";
   const recipe = currentJam
     ? getRecipeById(currentJam.mode_id)
     : defaultRecipe;
@@ -71,6 +129,9 @@ export default async function Home() {
       initialVersion={currentJam?.version ?? 0}
       initialTitle={currentJam?.title ?? null}
       initialRecipeId={currentJam?.mode_id ?? null}
+      isOwner={Boolean(user)}
+      submissionPrompt={submissionPrompt}
+      dismissalScope={dismissalScope}
       view="home"
     />
   );
