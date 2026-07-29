@@ -53,7 +53,7 @@ export function ShelfContent({
                 <div className="shelf-thumbnail shelf-thumbnail-empty">
                   <span>Add your finished game</span>
                 </div>
-                <h3>{entry.jamTitle}</h3>
+                <h3><Link href={`/jam/${entry.jamSlug}`}>{entry.jamTitle}</Link></h3>
                 <p>{entry.expiryLabel}</p>
                 <GameSubmissionGate
                   challengeId={entry.challengeId}

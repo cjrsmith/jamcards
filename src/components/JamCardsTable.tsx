@@ -16,6 +16,7 @@ import { CategoryDeck } from "@/components/CategoryDeck";
 import { ConcoctSetup } from "@/components/ConcoctSetup";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { JamFlipClock } from "@/components/JamFlipClock";
+import { JamverseListingControl } from "@/components/JamverseListingControl";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { categoryLabels } from "@/data/cardCategories";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
@@ -52,6 +53,7 @@ interface JamCardsTableProps {
     minimumCompletedOn: string;
   } | null;
   dismissalScope: string;
+  jamverseListing: { challengeId: string; isListed: boolean } | null;
   view: "home" | "concoct" | "public";
 }
 
@@ -70,6 +72,7 @@ export function JamCardsTable({
   isOwner,
   submissionPrompt,
   dismissalScope,
+  jamverseListing,
   view,
 }: JamCardsTableProps) {
   const [slots, setSlots] = useState(initialSlots);
@@ -83,6 +86,7 @@ export function JamCardsTable({
   const [recipeId, setRecipeId] = useState(initialRecipeId ?? defaultRecipe.id);
   const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
+  const [publishToJamverse, setPublishToJamverse] = useState(false);
   const [scheduledStartInput, setScheduledStartInput] = useState("");
   const [now, setNow] = useState(() => new Date(initialNow));
   const [isPending, startTransition] = useTransition();
@@ -135,6 +139,10 @@ export function JamCardsTable({
     initialTitle,
     initialRecipeId,
   ]);
+
+  useEffect(() => {
+    setPublishToJamverse(false);
+  }, [initialPublicSlug]);
 
   useEffect(() => {
     setScheduledStartInput(
@@ -271,13 +279,17 @@ export function JamCardsTable({
   }
 
   function lockInJam() {
-    const action = challengeTimer && new Date(challengeTimer.startsAt) > new Date()
-      ? "Schedule this Jam? Its cards cannot be changed afterward."
-      : "Start this Jam? Its cards cannot be changed afterward.";
+    const verb = challengeTimer && new Date(challengeTimer.startsAt) > new Date()
+      ? "Schedule"
+      : "Start";
+    const directoryNotice = publishToJamverse
+      ? " It and any game you publish for it will be discoverable in Jamverse."
+      : " It will remain available by direct link only.";
+    const action = `${verb} this Jam? Its cards cannot be changed afterward.${directoryNotice}`;
 
     if (window.confirm(action)) {
       performMutation(
-        () => finaliseCurrentChallenge(jamVersion),
+        () => finaliseCurrentChallenge(jamVersion, publishToJamverse),
         true,
         (result) => router.push(`/jam/${result.slug}`),
       );
@@ -339,9 +351,12 @@ export function JamCardsTable({
                 performMutation(
                   () => dealJam(selectedRecipeId, title),
                   true,
-                  () => window.requestAnimationFrame(() => {
-                    document.getElementById("jam-title")?.focus();
-                  }),
+                  () => {
+                    setPublishToJamverse(false);
+                    window.requestAnimationFrame(() => {
+                      document.getElementById("jam-title")?.focus();
+                    });
+                  },
                 )
               }
             />
@@ -475,6 +490,19 @@ export function JamCardsTable({
               </form>
             ) : null}
 
+            <label className="jamverse-consent">
+              <input
+                type="checkbox"
+                checked={publishToJamverse}
+                disabled={isPending}
+                onChange={(event) => setPublishToJamverse(event.target.checked)}
+              />
+              <span>
+                <strong>List this Jam in Jamverse</strong>
+                <small>Its cards, schedule, and any game you publish will enter the public directory. Direct links work either way.</small>
+              </span>
+            </label>
+
             <div className="commit-controls">
               <button className="primary-action" type="button" disabled={isPending} onClick={lockInJam}>
                 {challengeTimer && new Date(challengeTimer.startsAt) > new Date()
@@ -499,6 +527,7 @@ export function JamCardsTable({
                       setJamVersion(0);
                       setJamTitle(defaultRecipe.name);
                       setRecipeId(defaultRecipe.id);
+                      setPublishToJamverse(false);
                       window.requestAnimationFrame(() => {
                         document.getElementById("empty-jam-title")?.focus();
                       });
@@ -526,6 +555,14 @@ export function JamCardsTable({
           </div>
         ) : null}
 
+        {jamverseListing ? (
+          <JamverseListingControl
+            key={jamverseListing.challengeId}
+            challengeId={jamverseListing.challengeId}
+            initialListed={jamverseListing.isListed}
+          />
+        ) : null}
+
         <div className="jam-utilities">
           <button className="text-action" type="button" onClick={copyJam}>
             Copy Jam
@@ -538,6 +575,11 @@ export function JamCardsTable({
           {view === "home" && challengeStatus === "current" ? (
             <a className="text-action" href="/concoct">
               Continue in Concoct
+            </a>
+          ) : null}
+          {view === "home" && challengeStatus === "finalised" && publicSlug ? (
+            <a className="text-action" href={`/jam/${publicSlug}`}>
+              View Jam
             </a>
           ) : null}
         </div>

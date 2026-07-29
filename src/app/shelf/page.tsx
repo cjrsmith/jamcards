@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ShelfAutoRefresh } from "@/components/ShelfAutoRefresh";
+import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { ShelfContent, type AwaitingShelfEntry, type CompletedShelfEntry } from "@/components/ShelfContent";
 import { getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
@@ -101,7 +101,7 @@ export default async function ShelfPage() {
 
   return (
     <main id="main-content" className="shelf-page">
-      <ShelfAutoRefresh refreshAt={nextExpiry} initialNow={serverNow.toISOString()} />
+      <BoundaryAutoRefresh refreshAt={nextExpiry} initialNow={serverNow.toISOString()} />
       <header className="shelf-header">
         <p className="stage-kicker">My Shelf</p>
         <h1>Jams made into games.</h1>

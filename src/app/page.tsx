@@ -132,6 +132,7 @@ export default async function Home() {
       isOwner={Boolean(user)}
       submissionPrompt={submissionPrompt}
       dismissalScope={dismissalScope}
+      jamverseListing={null}
       view="home"
     />
   );

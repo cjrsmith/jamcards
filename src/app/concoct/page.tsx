@@ -55,6 +55,7 @@ export default async function ConcoctPage() {
       isOwner
       submissionPrompt={null}
       dismissalScope="concoct"
+      jamverseListing={null}
       view="concoct"
     />
   );

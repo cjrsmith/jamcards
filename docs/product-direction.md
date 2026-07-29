@@ -56,8 +56,9 @@ Concoct owns the complete Jam creation flow.
 4. Reveal all cards, reveal individual cards, or leave cards hidden.
 5. Discard selected cards using a limited discard allowance.
 6. Deal face-down replacements from the relevant decks.
-7. Start now or schedule a future start.
-8. Commit the hand so it cannot be changed afterward.
+7. Choose whether the committed Jam should be discoverable in Jamverse or direct-link only.
+8. Start now or schedule a future start.
+9. Commit the hand so it cannot be changed afterward.
 
 The first functional Recipe is Tiny Jam. Additional Recipes and custom deck selection should only appear when they work.
 
@@ -65,7 +66,7 @@ The first functional Recipe is Tiny Jam. Additional Recipes and custom deck sele
 
 Jamverse is the public discovery destination.
 
-It will contain upcoming, active, and completed Jams with their creator, visible cards, timing state, participant count, and submitted game where relevant. Direct-link visibility and Jamverse publication should be treated as separate concerns.
+The first directory slice contains explicitly listed upcoming, active, expired, and completed Jams with sanitized card previews, timing state, Recipe filters, and submitted Game links where relevant. Owners opt in when starting or scheduling and can later list or unlist from the permanent Jam page. Existing Jams remain unlisted unless their owner chooses otherwise. Direct-link visibility and Jamverse publication are separate concerns. Creator identity, participant counts, profiles, search, and Join follow later.
 
 ### Shelf
 

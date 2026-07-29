@@ -57,6 +57,33 @@ export interface Database {
         };
         Relationships: [];
       };
+      jamverse_publications: {
+        Row: {
+          challenge_id: string;
+          owner_id: string;
+          listed_at: string;
+          unlisted_at: string | null;
+          include_game: boolean;
+          moderation_status: "visible" | "blocked";
+        };
+        Insert: {
+          challenge_id: string;
+          owner_id: string;
+          listed_at?: string;
+          unlisted_at?: string | null;
+          include_game?: boolean;
+          moderation_status?: "visible" | "blocked";
+        };
+        Update: {
+          challenge_id?: string;
+          owner_id?: string;
+          listed_at?: string;
+          unlisted_at?: string | null;
+          include_game?: boolean;
+          moderation_status?: "visible" | "blocked";
+        };
+        Relationships: [];
+      };
       games: {
         Row: {
           id: string;
@@ -105,6 +132,67 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      finalise_current_jam: {
+        Args: {
+          p_challenge_id: string;
+          p_expected_version: number;
+          p_timer: Json | null;
+          p_publish_to_jamverse: boolean;
+        };
+        Returns: Array<{
+          id: string;
+          slug: string;
+          title: string;
+          mode_id: string;
+          cards: Json;
+          discarded_cards: Json;
+          timer: Json | null;
+          status: string;
+          rerolls_remaining: number;
+          version: number;
+        }>;
+      };
+      set_jamverse_listing: {
+        Args: { p_challenge_id: string; p_listed: boolean };
+        Returns: string;
+      };
+      get_public_jamverse_directory: {
+        Args: {
+          p_state: string | null;
+          p_mode_id: string | null;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: Array<{
+          jam_slug: string;
+          jam_title: string;
+          mode_id: string;
+          cards: Json;
+          starts_at: string | null;
+          ends_at: string | null;
+          directory_state: string;
+          game_slug: string | null;
+          game_title: string | null;
+          game_completed_on: string | null;
+          game_published_at: string | null;
+        }>;
+      };
+      get_public_jamverse_page: {
+        Args: {
+          p_state: string | null;
+          p_mode_id: string | null;
+          p_limit: number;
+          p_offset: number;
+        };
+        Returns: Json;
+      };
+      get_public_jamverse_boundary: {
+        Args: { p_state: string | null; p_mode_id: string | null };
+        Returns: Array<{
+          evaluated_at: string;
+          next_boundary_at: string | null;
+        }>;
+      };
       get_public_jam: {
         Args: { p_slug: string };
         Returns: Array<{

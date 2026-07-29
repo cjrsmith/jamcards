@@ -15,7 +15,10 @@ interface PublicJamPageProps {
 export default async function PublicJamPage({ params }: PublicJamPageProps) {
   const { slug } = await params;
   const supabase = await createSupabaseServerClient();
-  const { data: rows, error } = await supabase.rpc("get_public_jam", { p_slug: slug });
+  const [{ data: rows, error }, { data: { user } }] = await Promise.all([
+    supabase.rpc("get_public_jam", { p_slug: slug }),
+    supabase.auth.getUser(),
+  ]);
 
   if (error) {
     throw new Error("The public Jam could not be loaded.");
@@ -28,6 +31,42 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
   }
 
   const recipe = getRecipeById(jam.mode_id);
+  let jamverseListing = null;
+
+  if (user && jam.status === "finalised") {
+    const { data: ownedJam, error: ownerError } = await supabase
+      .from("challenges")
+      .select("id")
+      .eq("slug", jam.slug)
+      .eq("owner_id", user.id)
+      .eq("status", "finalised")
+      .maybeSingle();
+
+    if (ownerError) {
+      throw new Error("The Jam ownership state could not be loaded.");
+    }
+
+    if (ownedJam) {
+      const { data: publication, error: publicationError } = await supabase
+        .from("jamverse_publications")
+        .select("unlisted_at, moderation_status")
+        .eq("challenge_id", ownedJam.id)
+        .maybeSingle();
+
+      if (publicationError) {
+        throw new Error("The Jamverse listing state could not be loaded.");
+      }
+
+      jamverseListing = {
+        challengeId: ownedJam.id,
+        isListed: Boolean(
+          publication &&
+          !publication.unlisted_at &&
+          publication.moderation_status === "visible"
+        ),
+      };
+    }
+  }
 
   if (!recipe) {
     notFound();
@@ -49,6 +88,7 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
       isOwner={false}
       submissionPrompt={null}
       dismissalScope="public"
+      jamverseListing={jamverseListing}
       view="public"
     />
   );

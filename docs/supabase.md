@@ -46,7 +46,9 @@ Current migrations provide:
 - owner-only writes and immutable locked-in Jams;
 - database validation for card slots, discard spending, replacements, and status transitions;
 - owner-only, one-game-per-Jam publication through an authenticated RPC;
-- private owner Shelf reads and sanitized public Game projections.
+- private owner Shelf reads and sanitized public Game projections;
+- explicit, owner-revocable Jamverse publication records;
+- bounded public Jamverse directory and timer-boundary projections.
 
 The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
@@ -54,7 +56,7 @@ The card library and Recipe presentation remain version-controlled TypeScript, m
 
 Anonymous visitors read current and locked-in Jams through sanitized RPCs rather than direct table access. Face-down identities remain concealed until explicitly revealed or until a scheduled Jam starts. Authenticated users can create and mutate only their own current Jam. Locked-in and archived Jams cannot be changed, and direct deletion is disabled.
 
-Direct-link visibility is not the same as Jamverse publication. Jamverse should use an explicit publication field when discovery is implemented.
+Direct-link visibility is not the same as Jamverse publication. Jamverse uses a separate publication record that defaults to absent, preserves the original listing timestamp across relisting, and can be revoked by the owner without disabling the Jam or Game direct links. Public directory RPCs return only finalised, listed, moderation-visible Jams and never expose owner IDs, raw game URLs, descriptions, thumbnails, or unsanitized cards.
 
 
 ## Game Submissions
@@ -62,3 +64,10 @@ Direct-link visibility is not the same as Jamverse publication. Jamverse should 
 Game submissions are stored separately from immutable finalised Jams. A timed Jam becomes eligible after its timer expires; an untimed finalised Jam is immediately eligible. The database RPC derives ownership from `auth.uid()`, enforces one game per Jam, validates completion dates and public HTTPS URLs, and returns a random public Game slug.
 
 The first submission slice is manual and create-only. It does not fetch submitted URLs, import Itch.io metadata, optimize remote images, or accept file uploads. Thumbnail rendering is restricted to approved Itch.io and GitHub asset hosts.
+
+
+## Jamverse
+
+Starting or scheduling a Jam uses an authenticated atomic RPC that commits the immutable Jam and optionally creates its Jamverse publication record. Existing finalised Jams are not backfilled. Owners can list or unlist their finalised Jams through a separate authenticated RPC; moderation state remains independent of owner consent.
+
+The anonymous directory is read through bounded security-definer RPCs rather than table access. Lifecycle is derived from database time: scheduled Jams are upcoming, started timed or untimed Jams are active, elapsed timed Jams without a Game are expired, and listed Jams with a submitted Game are completed. The public page RPC returns directory entries and boundary metadata from one database statement, so filtered pages, including empty results, refresh consistently when Jams enter or leave a lifecycle state. Card sanitization reconstructs an allowlisted public slot shape and treats malformed or legacy non-canonical slots as concealed.

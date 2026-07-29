@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getRecipeById } from "@/data/recipes";
 import { cards } from "@/data/cards";
@@ -316,7 +317,14 @@ export async function saveChallengeTimer(
   return jamSuccess(updatedJam, timer ? "Jam start scheduled." : "Jam timer cleared.");
 }
 
-export async function finaliseCurrentChallenge(expectedVersion: number) {
+export async function finaliseCurrentChallenge(
+  expectedVersion: number,
+  publishToJamverse: boolean,
+) {
+  if (typeof publishToJamverse !== "boolean") {
+    return jamFailure("Choose whether to list this Jam in Jamverse.");
+  }
+
   const context = await getOwnedCurrentJam(expectedVersion);
 
   if (!context.ok) {
@@ -329,22 +337,18 @@ export async function finaliseCurrentChallenge(expectedVersion: number) {
   const timer = parseChallengeTimer(jam.timer) ?? (
     durationHours ? createChallengeTimer(new Date().toISOString(), durationHours) : null
   );
-  const { data: lockedJam, error } = await supabase
-    .from("challenges")
-    .update({
-      status: "finalised",
-      timer: timer as unknown as Json | null,
-      version: jam.version + 1,
-    })
-    .eq("id", jam.id)
-    .eq("status", "current")
-    .eq("version", expectedVersion)
-    .select(currentJamColumns)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("finalise_current_jam", {
+    p_challenge_id: jam.id,
+    p_expected_version: expectedVersion,
+    p_timer: timer as unknown as Json | null,
+    p_publish_to_jamverse: publishToJamverse,
+  });
 
   if (error) {
     return databaseFailure(error, "update the Jam");
   }
+
+  const lockedJam = data?.[0];
 
   if (!lockedJam) {
     return jamFailure(staleJamMessage);
@@ -535,12 +539,12 @@ function jamFailure(message: string) {
 function revalidateJamPages(slug: string) {
   revalidatePath("/");
   revalidatePath("/concoct");
+  revalidatePath("/jamverse");
   revalidatePath(`/jam/${slug}`);
 }
 
 function createChallengeSlug() {
-  const randomPart = Math.random().toString(36).slice(2, 8);
-  return `jam-${Date.now().toString(36)}-${randomPart}`;
+  return `jam-${randomBytes(12).toString("hex")}`;
 }
 
 function formatCategory(category: string) {
