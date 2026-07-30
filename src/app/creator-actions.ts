@@ -110,7 +110,7 @@ function profileFailure(errors: CreatorProfileErrors) {
 }
 
 function revalidateCreatorPages() {
-  revalidatePath("/owner");
+  revalidatePath("/profile");
   revalidatePath("/jamverse");
   revalidatePath("/creator/[handle]", "page");
 }

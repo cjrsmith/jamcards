@@ -21,7 +21,7 @@ export async function SiteHeader() {
           <Link href="/concoct">Concoct</Link>
           <Link href="/jamverse">Jamverse</Link>
           {user ? <Link href="/shelf">My Shelf</Link> : null}
-          {user ? <Link href="/owner">Profile</Link> : null}
+          {user ? <Link href="/profile">Profile</Link> : null}
           {user ? (
             <form action={signOut}>
               <button className="nav-action" type="submit">
