@@ -15,7 +15,7 @@ export default async function ConcoctPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/sign-in?message=Sign%20in%20to%20concoct%20a%20Jam");
+    redirect("/sign-in?status=sign-in-required&next=%2Fconcoct");
   }
 
   const { data: currentJam, error } = await supabase

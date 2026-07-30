@@ -71,20 +71,24 @@ In Supabase Auth URL configuration, allow the local and deployed callback URLs:
 
 ```text
 http://localhost:3000/auth/callback
+http://localhost:3000/auth/oauth/callback
+http://localhost:3000/auth/link/callback
 https://your-production-domain/auth/callback
+https://your-production-domain/auth/oauth/callback
+https://your-production-domain/auth/link/callback
 ```
 
 Magic-link continuations preserve safe local return paths, including returning a user to a Jam they intended to join.
 
-## 7. Optional Future Login Providers
+## 7. Connect Login Providers
 
-When Google or GitHub login is implemented:
+Follow [Google And GitHub OAuth Setup](oauth-setup.md), then:
 
-1. Configure the provider in Supabase Auth.
-2. Sign in to the existing founder account first.
-3. Connect the provider with authenticated identity linking.
-4. Confirm the account retains the original Supabase User UID.
-5. Keep at least one usable login or recovery method connected.
+1. Record the founder's existing Supabase User UID.
+2. Sign in to the existing founder account with its magic link.
+3. Open `/profile` within 15 minutes and connect each provider.
+4. Confirm the account retains the original Supabase User UID and all owned work.
+5. Keep magic-link email available as a recovery method.
 
 Do not create a fresh OAuth account for the founder or merge accounts based only on a user-entered email address.
 

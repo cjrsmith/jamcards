@@ -16,7 +16,7 @@ For example:
 
 Together, these cards form a small, self-contained game jam challenge.
 
-Operational setup for the featured Jesse account is documented in [Founder Setup](docs/founder-setup.md).
+Operational setup for the featured Jesse account is documented in [Founder Setup](docs/founder-setup.md). Google and GitHub provider configuration is documented in [OAuth Setup](docs/oauth-setup.md).
 
 ## Current Product Direction
 

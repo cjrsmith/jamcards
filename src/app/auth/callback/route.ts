@@ -1,30 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { activeAuthFlowCookieName, getSiteUrl, parseActiveAuthFlow } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/jamAttempts";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseRouteClient } from "@/lib/supabase/route";
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get("code");
-  const next = safeReturnPath(requestUrl.searchParams.get("next"));
-
-  if (!code) {
-    return NextResponse.redirect(new URL(`/sign-in?message=The%20sign-in%20link%20is%20invalid&next=${encodeURIComponent(next)}`, requestUrl.origin));
-  }
-
-  const supabase = await createSupabaseServerClient();
+  const transactionId = singleParameter(requestUrl, "transaction");
+  const activeFlow = parseActiveAuthFlow(request.cookies.get(activeAuthFlowCookieName)?.value);
+  const code = singleParameter(requestUrl, "code");
+  const next = safeReturnPath(singleParameter(requestUrl, "next"));
+  if (!activeFlow || activeFlow.flow !== "magic" || transactionId !== activeFlow.nonce) return signInFailure("invalid-link", next, false);
+  if (!code) return signInFailure("invalid-link", next);
+  const { supabase, applyTo } = createSupabaseRouteClient(request);
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-
   if (error) {
-    console.error("Magic-link callback failed", { code: error.code });
-    return NextResponse.redirect(new URL(`/sign-in?message=The%20sign-in%20link%20could%20not%20be%20used&next=${encodeURIComponent(next)}`, requestUrl.origin));
+    console.error("Authentication callback failed", { flow: "magic", code: error.code });
+    return applyTo(signInFailure("callback-failed", next));
   }
-
-  const response = NextResponse.redirect(new URL(next, requestUrl.origin));
-  response.cookies.set("jamcards-login-session", crypto.randomUUID(), {
-    httpOnly: true,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
-  return response;
+  const response = NextResponse.redirect(new URL(next, getSiteUrl()));
+  response.cookies.set("jamcards-login-session", crypto.randomUUID(), sessionCookieOptions());
+  response.cookies.delete(activeAuthFlowCookieName);
+  return applyTo(response);
 }
+function signInFailure(status: string, next: string, clearActive = true) { const response = NextResponse.redirect(new URL("/sign-in?status=" + status + "&next=" + encodeURIComponent(next), getSiteUrl())); if (clearActive) response.cookies.delete(activeAuthFlowCookieName); response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0"); return response; }
+function singleParameter(url: URL, name: string) { const values = url.searchParams.getAll(name); return values.length === 1 ? values[0] : null; }
+function sessionCookieOptions() { return { httpOnly: true, path: "/", sameSite: "lax" as const, secure: process.env.NODE_ENV === "production" }; }

@@ -19,7 +19,7 @@ export default async function ShelfPage({ searchParams }: { searchParams: Promis
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/sign-in?message=Sign%20in%20to%20view%20your%20Shelf");
+    redirect("/sign-in?status=sign-in-required&next=%2Fshelf");
   }
 
   const [{ data: jams, error: jamsError }, { data: games, error: gamesError }, { data: attemptsData, error: attemptsError }] = await Promise.all([

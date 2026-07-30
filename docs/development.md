@@ -24,6 +24,18 @@ Set `JAMCARDS_FEATURED_OWNER_ID` to the Supabase user ID whose Jam should appear
 
 Then open the local URL shown by Next.js, usually `http://localhost:3000`.
 
+## OAuth Development
+
+Google and GitHub client secrets are configured in Supabase Dashboard, not in `.env.local`. Follow [Google And GitHub OAuth Setup](oauth-setup.md). The local Supabase redirect allowlist must include:
+
+```text
+http://localhost:3000/auth/callback
+http://localhost:3000/auth/oauth/callback
+http://localhost:3000/auth/link/callback
+```
+
+Provider testing requires real provider test accounts. Sign in with an existing user's magic link before testing Profile identity linking, and confirm the Supabase UUID does not change.
+
 ## Verification
 
 Run the pure logic tests:
