@@ -58,7 +58,8 @@ Current migrations provide:
 - explicit, owner-revocable Jamverse publication records;
 - bounded public Jamverse directory and timer-boundary projections;
 - explicitly published creator profiles with tombstoned public handles;
-- public creator Shelves projected only from effective Jamverse listings.
+- public creator Shelves projected only from effective Jamverse listings;
+- private one-per-user Jam attempts with database-authoritative Join and Leave rules.
 
 The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
@@ -89,3 +90,9 @@ Creator profiles are separate from authentication identity and are never inferre
 Publishing a profile adds optional creator attribution to the owner's currently listed Jamverse entries and exposes `/creator/[handle]`. The public creator RPC returns only active/upcoming listed Jams and completed Games whose Jamverse publication remains effective and permits Game inclusion. It returns sanitized cards and public slugs, but no owner UUIDs, email, external URLs, descriptions, or remote thumbnails. Current Jams and completed Games use independent bounded pagination.
 
 Unpublishing hides the creator route, bylines, and public Shelf. It does not unlist Jams or disable direct Jam/Game links. Moderation visibility is independent from owner publication intent, and blocked owners retain the ability to revoke publication.
+
+## Jam Attempts
+
+Joining creates a private `jam_attempts` row referencing the original finalised Jam. The authenticated RPC derives the participant from `auth.uid()`, rejects the host, requires an effective Jamverse listing, rejects expired or host-completed Jams, and enforces one attempt per participant and Jam. Cards and timers are never copied.
+
+Participants can read only their own attempts. Attempts use sanitized card projections, appear on the private Shelf, and retain the host's shared deadline. Leaving is terminal and permitted only before a scheduled start. Unlisting blocks future joins without deleting existing attempts. Public participant identities, counts, and participant Game submissions are not exposed in this phase.

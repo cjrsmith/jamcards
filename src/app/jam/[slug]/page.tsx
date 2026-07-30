@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { JamCardsTable } from "@/components/JamCardsTable";
 import { getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
+import { parseParticipationContext } from "@/lib/jamAttempts";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ChallengeStatus } from "@/types";
@@ -15,12 +16,17 @@ interface PublicJamPageProps {
 export default async function PublicJamPage({ params }: PublicJamPageProps) {
   const { slug } = await params;
   const supabase = await createSupabaseServerClient();
-  const [{ data: rows, error }, { data: { user } }] = await Promise.all([
+  const [
+    { data: rows, error },
+    { data: participationData, error: participationError },
+    { data: { user } },
+  ] = await Promise.all([
     supabase.rpc("get_public_jam", { p_slug: slug }),
+    supabase.rpc("get_jam_participation_context", { p_slug: slug }),
     supabase.auth.getUser(),
   ]);
 
-  if (error) {
+  if (error || participationError) {
     throw new Error("The public Jam could not be loaded.");
   }
 
@@ -31,6 +37,7 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
   }
 
   const recipe = getRecipeById(jam.mode_id);
+  const participationContext = parseParticipationContext(participationData);
   let jamverseListing = null;
 
   if (user && jam.status === "finalised") {
@@ -68,7 +75,7 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
     }
   }
 
-  if (!recipe) {
+  if (!recipe || !participationContext) {
     notFound();
   }
 
@@ -89,6 +96,7 @@ export default async function PublicJamPage({ params }: PublicJamPageProps) {
       submissionPrompt={null}
       dismissalScope="public"
       jamverseListing={jamverseListing}
+      participationContext={participationContext}
       view="public"
     />
   );

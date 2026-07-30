@@ -1,14 +1,18 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
-import { ShelfContent, type AwaitingShelfEntry, type CompletedShelfEntry } from "@/components/ShelfContent";
+import { ShelfContent, type AttemptShelfEntry, type AwaitingShelfEntry, type CompletedShelfEntry } from "@/components/ShelfContent";
 import { getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
 import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
+import { parseAttemptsPage } from "@/lib/jamAttempts";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function ShelfPage() {
+export default async function ShelfPage({ searchParams }: { searchParams: Promise<{ attempts?: string }> }) {
+  const { attempts: requestedAttemptsPage } = await searchParams;
+  const parsedAttemptsPage = Number(requestedAttemptsPage);
+  const attemptsPageNumber = Number.isInteger(parsedAttemptsPage) && parsedAttemptsPage > 0 ? Math.min(parsedAttemptsPage, 209) : 1;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -18,7 +22,7 @@ export default async function ShelfPage() {
     redirect("/sign-in?message=Sign%20in%20to%20view%20your%20Shelf");
   }
 
-  const [{ data: jams, error: jamsError }, { data: games, error: gamesError }] = await Promise.all([
+  const [{ data: jams, error: jamsError }, { data: games, error: gamesError }, { data: attemptsData, error: attemptsError }] = await Promise.all([
     supabase
       .from("challenges")
       .select("id, slug, title, mode_id, cards, timer, status, updated_at")
@@ -30,19 +34,33 @@ export default async function ShelfPage() {
       .select("challenge_id, slug, title, completed_on, thumbnail_url, published_at")
       .eq("owner_id", user.id)
       .order("published_at", { ascending: false }),
+    supabase.rpc("get_my_jam_attempts", { p_limit: 25, p_offset: (attemptsPageNumber - 1) * 24 }),
   ]);
 
-  if (jamsError || gamesError) {
+  if (jamsError || gamesError || attemptsError) {
     throw new Error("Your Shelf could not be loaded.");
   }
 
+  const attemptsPage = parseAttemptsPage(attemptsData);
+  if (!attemptsPage) throw new Error("Your Jam attempts could not be loaded.");
+
   const cookieStore = await cookies();
   const dismissalScope = cookieStore.get("jamcards-login-session")?.value ?? "current";
-  const serverNow = new Date();
   const gamesByChallenge = new Map((games ?? []).map((game) => [game.challenge_id, game]));
+  const hasNextAttemptsPage = attemptsPage.attempts.length > 24;
+  const attempts: AttemptShelfEntry[] = attemptsPage.attempts.slice(0, 24).flatMap((attempt) => {
+    const recipe = getRecipeById(attempt.modeId);
+    if (!recipe) return [];
+    return [{
+      jamSlug: attempt.jamSlug,
+      jamTitle: attempt.jamTitle,
+      slots: fromPersistedChallengeCards(attempt.cards, recipe),
+      statusLabel: formatAttemptStatus(attempt.lifecycle, attempt.timer),
+    }];
+  });
   const awaiting: AwaitingShelfEntry[] = [];
   const completed: CompletedShelfEntry[] = [];
-  const now = serverNow;
+  const now = new Date(attemptsPage.evaluatedAt);
   let nextExpiry: string | null = null;
 
   for (const jam of jams ?? []) {
@@ -99,14 +117,18 @@ export default async function ShelfPage() {
     return secondPublished.localeCompare(firstPublished);
   });
 
+  if (attemptsPage.nextBoundaryAt && (!nextExpiry || new Date(attemptsPage.nextBoundaryAt) < new Date(nextExpiry))) {
+    nextExpiry = attemptsPage.nextBoundaryAt;
+  }
+
   return (
     <main id="main-content" className="shelf-page">
-      <BoundaryAutoRefresh refreshAt={nextExpiry} initialNow={serverNow.toISOString()} />
+      <BoundaryAutoRefresh refreshAt={nextExpiry} initialNow={attemptsPage.evaluatedAt} />
       <header className="shelf-header">
         <p className="stage-kicker">My Shelf</p>
         <h1>Jams made into games.</h1>
       </header>
-      <ShelfContent awaiting={awaiting} completed={completed} dismissalScope={dismissalScope} />
+      <ShelfContent attempts={attempts} attemptsPage={attemptsPageNumber} hasNextAttemptsPage={hasNextAttemptsPage} awaiting={awaiting} completed={completed} dismissalScope={dismissalScope} />
     </main>
   );
 }
@@ -116,6 +138,16 @@ function formatDateTime(value: string) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
     timeZone: "UTC",
   });
+}
+
+function formatAttemptStatus(lifecycle: string, timer: ReturnType<typeof parseChallengeTimer>) {
+  if (lifecycle === "upcoming" && timer) return `Starts ${formatDateTime(timer.startsAt)}`;
+  if (lifecycle === "active") return timer ? `Ends ${formatDateTime(timer.endsAt)}` : "Untimed · no deadline";
+  if (lifecycle === "completed") return "Host game completed";
+  return "Time expired";
 }

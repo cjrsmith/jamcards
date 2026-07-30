@@ -1330,6 +1330,28 @@ button,
   gap: 0.2rem;
 }
 
+.participation-ticket {
+  background: #f5efdf;
+  border: 3px solid var(--ink-dark);
+  border-radius: 0.55rem;
+  box-shadow: 0.55rem 0.65rem 0 rgba(5, 21, 13, 0.45);
+  color: var(--ink-dark);
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+  margin: 2rem auto 1rem;
+  max-width: 36rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  text-align: center;
+  transform: rotate(-0.25deg);
+}
+
+.participation-ticket .stage-kicker { color: #9b2f2a; }
+.participation-ticket h2 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 0.95; margin: 0; }
+.participation-ticket > p:not(.stage-kicker) { color: #596056; margin: 0; }
+.participation-ticket .text-action { color: #8e201d; }
+.participation-message { min-height: 1.4rem; }
+
 .jamverse-consent small,
 .jamverse-listing-control p {
   color: var(--muted);

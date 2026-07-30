@@ -56,6 +56,7 @@ export default async function ConcoctPage() {
       submissionPrompt={null}
       dismissalScope="concoct"
       jamverseListing={null}
+      participationContext={null}
       view="concoct"
     />
   );

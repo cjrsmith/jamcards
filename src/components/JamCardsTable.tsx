@@ -16,11 +16,13 @@ import { CategoryDeck } from "@/components/CategoryDeck";
 import { ConcoctSetup } from "@/components/ConcoctSetup";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { JamFlipClock } from "@/components/JamFlipClock";
+import { JamParticipationControl } from "@/components/JamParticipationControl";
 import { JamverseListingControl } from "@/components/JamverseListingControl";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { categoryLabels } from "@/data/cardCategories";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { getChallengeSlotCategories } from "@/lib/challenge";
+import type { ParticipationContext } from "@/lib/jamAttempts";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
 import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
 import type {
@@ -54,6 +56,7 @@ interface JamCardsTableProps {
   } | null;
   dismissalScope: string;
   jamverseListing: { challengeId: string; isListed: boolean } | null;
+  participationContext: ParticipationContext | null;
   view: "home" | "concoct" | "public";
 }
 
@@ -73,6 +76,7 @@ export function JamCardsTable({
   submissionPrompt,
   dismissalScope,
   jamverseListing,
+  participationContext,
   view,
 }: JamCardsTableProps) {
   const [slots, setSlots] = useState(initialSlots);
@@ -553,6 +557,10 @@ export function JamCardsTable({
               minimumCompletedOn={submissionPrompt.minimumCompletedOn}
             />
           </div>
+        ) : null}
+
+        {participationContext && publicSlug ? (
+          <JamParticipationControl slug={publicSlug} initialContext={participationContext} />
         ) : null}
 
         {jamverseListing ? (

@@ -133,6 +133,7 @@ export default async function Home() {
       submissionPrompt={submissionPrompt}
       dismissalScope={dismissalScope}
       jamverseListing={null}
+      participationContext={null}
       view="home"
     />
   );

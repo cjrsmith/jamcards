@@ -1,0 +1,73 @@
+import { parseChallengeTimer, type ChallengeTimer } from "@/lib/challengeTimer";
+
+export type ParticipationState = "sign_in" | "host" | "available" | "joined" | "left" | "unavailable";
+
+export interface ParticipationContext {
+  state: ParticipationState;
+  canLeave: boolean;
+  evaluatedAt: string;
+  nextBoundaryAt: string | null;
+}
+
+export interface JamAttemptRow {
+  jamSlug: string;
+  jamTitle: string;
+  modeId: string;
+  cards: unknown;
+  timer: ChallengeTimer | null;
+  joinedAt: string;
+  lifecycle: "upcoming" | "active" | "expired" | "completed";
+}
+
+export function parseParticipationContext(value: unknown): ParticipationContext | null {
+  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
+    return null;
+  }
+  return { state: value.state, canLeave: value.can_leave, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
+}
+
+export function parseAttemptsPage(value: unknown) {
+  if (!isRecord(value) || !Array.isArray(value.attempts) || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
+    return null;
+  }
+
+  const attempts = value.attempts.flatMap((attempt) => {
+    if (
+      !isRecord(attempt) || typeof attempt.jam_slug !== "string" ||
+      typeof attempt.jam_title !== "string" || typeof attempt.mode_id !== "string" ||
+      !Array.isArray(attempt.cards) || !isDate(attempt.joined_at) ||
+      !["upcoming", "active", "expired", "completed"].includes(String(attempt.lifecycle))
+    ) return [];
+
+    return [{
+      jamSlug: attempt.jam_slug,
+      jamTitle: attempt.jam_title,
+      modeId: attempt.mode_id,
+      cards: attempt.cards,
+      timer: parseChallengeTimer(attempt.timer),
+      joinedAt: attempt.joined_at,
+      lifecycle: attempt.lifecycle as JamAttemptRow["lifecycle"],
+    }];
+  });
+
+  if (attempts.length !== value.attempts.length) return null;
+  return { attempts, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
+}
+
+export function safeReturnPath(value: unknown) {
+  if (typeof value !== "string" || value.length > 200 || !value.startsWith("/") || value.startsWith("//")) return "/";
+  try {
+    const decoded = decodeURIComponent(value);
+    if (/[\u0000-\u001f\u007f]/u.test(decoded)) return "/";
+    return decoded.startsWith("/") && !decoded.startsWith("//") && !decoded.includes("\\") ? value : "/";
+  } catch {
+    return "/";
+  }
+}
+
+function isState(value: unknown): value is ParticipationState {
+  return ["sign_in", "host", "available", "joined", "left", "unavailable"].includes(String(value));
+}
+function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
+function isDate(value: unknown): value is string { return typeof value === "string" && !Number.isNaN(new Date(value).getTime()); }
+function isNullableDate(value: unknown): value is string | null { return value === null || isDate(value); }

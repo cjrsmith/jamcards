@@ -68,6 +68,12 @@ Jamverse is the public discovery destination.
 
 The first directory slice contains explicitly listed upcoming, active, expired, and completed Jams with sanitized card previews, timing state, Recipe filters, and submitted Game links where relevant. Owners opt in when starting or scheduling and can later list or unlist from the permanent Jam page. Existing Jams remain unlisted unless their owner chooses otherwise. Direct-link visibility and Jamverse publication are separate concerns. Creator identity, participant counts, profiles, search, and Join follow later.
 
+### Join And Attempts
+
+Authenticated non-host users can join effectively listed upcoming or active Jams. Joining creates one private attempt that references the host's immutable cards and shared absolute timer; it does not copy the Jam, restart the clock, expose participant identity, or alter the host's Game. Untimed listed Jams remain joinable until the host publishes a Game.
+
+Attempts appear privately on My Shelf. A participant may leave only before a scheduled start, and leaving is terminal. Unlisting or moderating a Jam prevents new joins but does not erase an existing participant's private attempt. Public participant counts, rosters, and participant Game submissions remain deferred; future participant outcomes require a separate one-game-per-attempt model rather than changing the host `games` table.
+
 ### Shelf
 
 My Shelf is the signed-in user's collection. Public profiles expose named Shelves such as Jesse's Shelf.

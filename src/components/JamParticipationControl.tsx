@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { joinJam, leaveJam } from "@/app/attempt-actions";
+import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
+import type { ParticipationContext } from "@/lib/jamAttempts";
+
+export function JamParticipationControl({ slug, initialContext }: { slug: string; initialContext: ParticipationContext }) {
+  const [context, setContext] = useState(initialContext);
+  const [message, setMessage] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const action = sectionRef.current?.contains(activeElement) ? activeElement?.dataset.participationAction : undefined;
+    const actionWillDisappear =
+      (action === "join" && initialContext.state !== "available") ||
+      (action === "leave" && !(initialContext.state === "joined" && initialContext.canLeave));
+    setContext(initialContext);
+    if (actionWillDisappear) window.requestAnimationFrame(() => headingRef.current?.focus());
+  }, [initialContext]);
+
+  function join() {
+    if (!window.confirm("Join this Jam with its fixed cards and shared deadline?")) return;
+    startTransition(async () => {
+      const result = await joinJam(slug);
+      setMessage(result.message);
+      if (result.ok) { setContext(result.context); window.requestAnimationFrame(() => headingRef.current?.focus()); }
+    });
+  }
+
+  function leave() {
+    if (!window.confirm("Leave this attempt? You will not be able to join it again.")) return;
+    startTransition(async () => {
+      const result = await leaveJam(slug);
+      setMessage(result.message);
+      if (result.ok) { setContext(result.context); window.requestAnimationFrame(() => headingRef.current?.focus()); }
+    });
+  }
+
+  if (context.state === "host") return null;
+
+  return (
+    <>
+      <BoundaryAutoRefresh refreshAt={context.nextBoundaryAt} initialNow={context.evaluatedAt} />
+      <section ref={sectionRef} className="participation-ticket" aria-labelledby="participation-title" aria-busy={isPending}>
+      <p className="stage-kicker">{context.state === "joined" ? "Joined" : "Join"}</p>
+      <h2 ref={headingRef} id="participation-title" tabIndex={-1}>{participationTitle(context.state)}</h2>
+      <p>{participationCopy(context.state)}</p>
+      {context.state === "sign_in" ? (
+        <Link className="primary-action" href={`/sign-in?next=${encodeURIComponent(`/jam/${slug}`)}`}>Sign in to join</Link>
+      ) : null}
+      {context.state === "available" ? <button className="primary-action" data-participation-action="join" type="button" disabled={isPending} onClick={join}>Join Jam</button> : null}
+      {context.state === "joined" ? <Link className="secondary-action" href="/shelf#attempts">View on My Shelf</Link> : null}
+      {context.state === "joined" && context.canLeave ? <button className="text-action text-action-danger" data-participation-action="leave" type="button" disabled={isPending} onClick={leave}>Leave attempt</button> : null}
+      <p className="participation-message" role="status" aria-live="polite">{message}</p>
+      </section>
+    </>
+  );
+}
+
+function participationTitle(state: ParticipationContext["state"]) {
+  if (state === "joined") return "Your attempt is on the table.";
+  if (state === "left") return "You left this attempt.";
+  if (state === "unavailable") return "Joining is closed.";
+  return "Make from this hand.";
+}
+function participationCopy(state: ParticipationContext["state"]) {
+  if (state === "joined") return "This attempt uses the host's fixed cards and shared deadline.";
+  if (state === "left") return "The Jam remains available to inspect, but this attempt cannot be rejoined.";
+  if (state === "unavailable") return "This Jam is not currently accepting new attempts.";
+  return "Join with these exact cards. Joining does not restart or extend the shared clock.";
+}

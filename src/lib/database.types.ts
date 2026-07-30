@@ -99,6 +99,12 @@ export interface Database {
         };
         Relationships: [];
       };
+      jam_attempts: {
+        Row: { id: string; challenge_id: string; participant_id: string; status: "joined" | "left"; joined_at: string; left_at: string | null };
+        Insert: { id?: string; challenge_id: string; participant_id: string; status?: "joined" | "left"; joined_at?: string; left_at?: string | null };
+        Update: { status?: "joined" | "left"; left_at?: string | null };
+        Relationships: [];
+      };
       jamverse_publications: {
         Row: {
           challenge_id: string;
@@ -174,6 +180,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      get_jam_participation_context: { Args: { p_slug: string }; Returns: Json };
+      join_jam: { Args: { p_slug: string }; Returns: Json };
+      leave_jam: { Args: { p_slug: string }; Returns: Json };
+      get_my_jam_attempts: { Args: { p_limit: number; p_offset: number }; Returns: Json };
       get_my_creator_profile: { Args: Record<string, never>; Returns: Json };
       save_creator_profile: {
         Args: { p_handle: string; p_display_name: string; p_bio: string };
