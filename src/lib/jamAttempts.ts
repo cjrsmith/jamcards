@@ -9,6 +9,17 @@ export interface ParticipationContext {
   nextBoundaryAt: string | null;
 }
 
+export interface AttemptGameSummary {
+  slug: string;
+  title: string;
+  completedOn: string;
+  thumbnailUrl: string | null;
+  submittedAt: string;
+  published: boolean;
+  publicationIntent: boolean;
+  moderationStatus: "visible" | "blocked";
+}
+
 export interface JamAttemptRow {
   jamSlug: string;
   jamTitle: string;
@@ -16,7 +27,10 @@ export interface JamAttemptRow {
   cards: unknown;
   timer: ChallengeTimer | null;
   joinedAt: string;
-  lifecycle: "upcoming" | "active" | "expired" | "completed";
+  lifecycle: "upcoming" | "active" | "expired";
+  canSubmit: boolean;
+  minimumCompletedOn: string;
+  outcome: AttemptGameSummary | null;
 }
 
 export function parseParticipationContext(value: unknown): ParticipationContext | null {
@@ -31,13 +45,17 @@ export function parseAttemptsPage(value: unknown) {
     return null;
   }
 
-  const attempts = value.attempts.flatMap((attempt) => {
+  const attempts: JamAttemptRow[] = value.attempts.flatMap((attempt): JamAttemptRow[] => {
     if (
       !isRecord(attempt) || typeof attempt.jam_slug !== "string" ||
       typeof attempt.jam_title !== "string" || typeof attempt.mode_id !== "string" ||
       !Array.isArray(attempt.cards) || !isDate(attempt.joined_at) ||
-      !["upcoming", "active", "expired", "completed"].includes(String(attempt.lifecycle))
+      !["upcoming", "active", "expired"].includes(String(attempt.lifecycle)) ||
+      typeof attempt.can_submit !== "boolean" || typeof attempt.minimum_completed_on !== "string"
     ) return [];
+
+    const outcome = parseOutcome(attempt.outcome);
+    if (outcome === undefined) return [];
 
     return [{
       jamSlug: attempt.jam_slug,
@@ -47,6 +65,9 @@ export function parseAttemptsPage(value: unknown) {
       timer: parseChallengeTimer(attempt.timer),
       joinedAt: attempt.joined_at,
       lifecycle: attempt.lifecycle as JamAttemptRow["lifecycle"],
+      canSubmit: attempt.can_submit,
+      minimumCompletedOn: attempt.minimum_completed_on,
+      outcome,
     }];
   });
 
@@ -65,6 +86,18 @@ export function safeReturnPath(value: unknown) {
   }
 }
 
+function parseOutcome(value: unknown): AttemptGameSummary | null | undefined {
+  if (value === null) return null;
+  if (!isRecord(value) || typeof value.slug !== "string" || typeof value.title !== "string" ||
+    typeof value.completed_on !== "string" || !isNullableString(value.thumbnail_url) ||
+    !isDate(value.submitted_at) || typeof value.published !== "boolean" ||
+    typeof value.publication_intent !== "boolean" ||
+    (value.moderation_status !== "visible" && value.moderation_status !== "blocked")) return undefined;
+  return { slug: value.slug, title: value.title, completedOn: value.completed_on,
+    thumbnailUrl: value.thumbnail_url, submittedAt: value.submitted_at, published: value.published,
+    publicationIntent: value.publication_intent, moderationStatus: value.moderation_status };
+}
+function isNullableString(value: unknown): value is string | null { return value === null || typeof value === "string"; }
 function isState(value: unknown): value is ParticipationState {
   return ["sign_in", "host", "available", "joined", "left", "unavailable"].includes(String(value));
 }

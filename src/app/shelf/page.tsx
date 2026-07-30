@@ -56,6 +56,8 @@ export default async function ShelfPage({ searchParams }: { searchParams: Promis
       jamTitle: attempt.jamTitle,
       slots: fromPersistedChallengeCards(attempt.cards, recipe),
       statusLabel: formatAttemptStatus(attempt.lifecycle, attempt.timer),
+      canSubmit: attempt.canSubmit,
+      outcome: attempt.outcome,
     }];
   });
   const awaiting: AwaitingShelfEntry[] = [];

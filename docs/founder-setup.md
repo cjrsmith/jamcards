@@ -96,5 +96,4 @@ Add these only when the corresponding product workflow exists:
 
 - explicit newsletter consent, double opt-in, and unsubscribe records;
 - UUID-based admin, moderator, and curator role grants;
-- database-backed featured-creator ordering or scheduled editorial slots;
-- participant Game submissions and their separate publication controls.
+- database-backed featured-creator ordering or scheduled editorial slots.

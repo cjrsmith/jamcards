@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { AttemptGameControl } from "@/components/AttemptGameControl";
 import { CompactJamFan } from "@/components/CompactJamFan";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { GameThumbnail } from "@/components/GameThumbnail";
+import type { AttemptGameSummary } from "@/lib/jamAttempts";
 import type { ChallengeCardSlot } from "@/types";
 
 export interface AttemptShelfEntry {
@@ -9,6 +11,8 @@ export interface AttemptShelfEntry {
   jamTitle: string;
   slots: ChallengeCardSlot[];
   statusLabel: string;
+  canSubmit: boolean;
+  outcome: AttemptGameSummary | null;
 }
 
 export interface AwaitingShelfEntry {
@@ -61,13 +65,13 @@ export function ShelfContent({
           <h2 id="attempts-title">My attempts</h2>
           {attempts.length > 0 ? <div className="shelf-grid">
             {attempts.map((entry) => (
-              <Link className="shelf-card shelf-card-link" href={`/jam/${entry.jamSlug}`} key={entry.jamSlug}>
+              <article className="shelf-card shelf-card-awaiting" key={entry.jamSlug}>
                 <CompactJamFan slots={entry.slots} jamTitle={entry.jamTitle} />
-                <div className="shelf-thumbnail shelf-thumbnail-empty"><span>Shared Jam hand</span></div>
-                <h3>{entry.jamTitle}</h3>
+                <div className="shelf-thumbnail shelf-thumbnail-empty"><span>{entry.outcome ? entry.outcome.title : "Shared Jam hand"}</span></div>
+                <h3><Link href={`/jam/${entry.jamSlug}`}>{entry.jamTitle}</Link></h3>
                 <p>{entry.statusLabel}</p>
-                <small>Open Jam</small>
-              </Link>
+                <AttemptGameControl jamSlug={entry.jamSlug} canSubmit={entry.canSubmit} outcome={entry.outcome} />
+              </article>
             ))}
           </div> : <p className="creator-page-empty">No attempts are on this page.</p>}
           {attemptsPage > 1 || hasNextAttemptsPage ? (

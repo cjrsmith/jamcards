@@ -57,6 +57,12 @@ export interface Database {
         };
         Relationships: [];
       };
+      attempt_games: {
+        Row: { id: string; attempt_id: string; owner_id: string; slug: string; title: string; game_url: string; source_url: string | null; completed_on: string; description: string; thumbnail_url: string | null; submitted_at: string; published_at: string | null; unpublished_at: string | null; moderation_status: "visible" | "blocked"; updated_at: string };
+        Insert: { id?: string; attempt_id: string; owner_id: string; slug: string; title: string; game_url: string; source_url?: string | null; completed_on: string; description: string; thumbnail_url?: string | null; submitted_at?: string; published_at?: string | null; unpublished_at?: string | null; moderation_status?: "visible" | "blocked"; updated_at?: string };
+        Update: { published_at?: string | null; unpublished_at?: string | null; moderation_status?: "visible" | "blocked"; updated_at?: string };
+        Relationships: [];
+      };
       creator_handles: {
         Row: { handle: string; owner_id: string | null; claimed_at: string };
         Insert: { handle: string; owner_id?: string | null; claimed_at?: string };
@@ -180,6 +186,11 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
+      set_attempt_game_publication: { Args: { p_jam_slug: string; p_published: boolean }; Returns: Json };
+      get_my_attempt_game_context: { Args: { p_jam_slug: string }; Returns: Json };
+      get_public_game_page: { Args: { p_slug: string }; Returns: Json };
+      get_public_creator_attempt_games: { Args: { p_handle: string; p_limit: number; p_offset: number }; Returns: Json };
       get_jam_participation_context: { Args: { p_slug: string }; Returns: Json };
       join_jam: { Args: { p_slug: string }; Returns: Json };
       leave_jam: { Args: { p_slug: string }; Returns: Json };
