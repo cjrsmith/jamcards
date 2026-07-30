@@ -16,6 +16,8 @@ For example:
 
 Together, these cards form a small, self-contained game jam challenge.
 
+Operational setup for the featured Jesse account is documented in [Founder Setup](docs/founder-setup.md).
+
 ## Current Product Direction
 
 JamCards should be a card-first public website. The current challenge is the main event: cards laid out near the top of the page on a tabletop-like background. The owner can sign in to deal, lock, re-deal, and finalise cards. Visitors can open a public link and view the current challenge in read-only mode.

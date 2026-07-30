@@ -1,6 +1,6 @@
 # Supabase Setup
 
-JamCards uses Supabase Auth, Postgres, and Row Level Security.
+JamCards uses Supabase Auth, Postgres, and Row Level Security. See [Founder Setup](founder-setup.md) for the non-secret Jesse account and featured-creator checklist.
 
 ## Required Environment Variables
 
@@ -25,7 +25,7 @@ JAMCARDS_FEATURED_OWNER_ID=featured-supabase-user-id
 
 JamCards currently uses email magic links. Supabase may create an account on first sign-in, so production signup policy must match the intended release phase. Configure local and deployed callback URLs in Supabase Auth settings.
 
-The callback returns authenticated users to `/concoct`.
+The callback returns authenticated users to a validated local continuation path, or Home when no continuation was requested.
 
 ## Identity And Editorial Configuration
 
