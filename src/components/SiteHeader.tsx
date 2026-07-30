@@ -20,6 +20,7 @@ export async function SiteHeader() {
         <nav className="site-nav" aria-label="Primary navigation">
           <Link href="/concoct">Concoct</Link>
           <Link href="/jamverse">Jamverse</Link>
+          <Link href="/creator/jesse#shelf">Jesse&apos;s Shelf</Link>
           {user ? <Link href="/shelf">My Shelf</Link> : null}
           {user ? <Link href="/profile">Profile</Link> : null}
           {user ? (

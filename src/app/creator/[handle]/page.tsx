@@ -129,7 +129,7 @@ export default async function CreatorPage({ params, searchParams }: CreatorPageP
       ) : null}
 
       {games.length > 0 || gamesQuery.page > 1 ? (
-        <section className="creator-section" aria-labelledby="creator-shelf-title">
+        <section id="shelf" className="creator-section" aria-labelledby="creator-shelf-title">
           <header className="creator-section-heading">
             <p className="stage-kicker">Public Shelf</p>
             <h2 id="creator-shelf-title">Finished games.</h2>

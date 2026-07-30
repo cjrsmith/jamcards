@@ -27,6 +27,14 @@ JamCards currently uses email magic links. Supabase may create an account on fir
 
 The callback returns authenticated users to `/concoct`.
 
+## Identity And Editorial Configuration
+
+Supabase `auth.users.id` is the stable account principal for every user. Owned rows store that value in `owner_id`, and RLS or authenticated RPCs compare it with `auth.uid()`. Email addresses, provider identities, creator handles, featured status, and future roles must not replace that ownership key.
+
+Jesse Smithereens uses the public handle `jesse`. Set `JAMCARDS_FEATURED_OWNER_ID` to Jesse's Supabase user UUID to select Jesse's Jam as the signed-out Home fallback. Public links use `/creator/jesse` and do not expose the UUID. This environment setting is editorial configuration only and grants no authorization.
+
+Google and GitHub can be added as Supabase social OAuth providers. The founder account should connect them through authenticated identity linking rather than creating a new provider account. Itch.io remains a separate connected-account integration. Future marketing communication requires a consent model separate from `auth.users.email`, and future admin/moderator/curator roles require private UUID-based role grants.
+
 ## Database
 
 Migrations live in `supabase/migrations`. Apply pending migrations with:

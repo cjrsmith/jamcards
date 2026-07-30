@@ -155,6 +155,16 @@ Imported metadata must remain editable. Dismissing the submission modal does not
 - Row Level Security must enforce ownership and immutable committed Jams.
 - Public discovery must not assume that every direct-link-readable Jam was intentionally published to Jamverse.
 
+## Identity, Ownership, And Editorial Defaults
+
+Every authenticated account has a stable Supabase user ID. Jams, Games, publications, and creator profiles use that ID as their private `owner_id`; ownership is available to every creator and is enforced with `auth.uid()`, not email addresses or a founder flag.
+
+Jesse Smithereens is the site's creative host and default editorial creator, but this grants no extra content permissions. The initial implementation uses `JAMCARDS_FEATURED_OWNER_ID` only to choose Jesse's Jam for signed-out Home. Site navigation can intentionally link to the stable public creator URL `/creator/jesse` and Shelf anchor `/creator/jesse#shelf`, just as it can link to any other published creator page. Future creator ordering or multiple feature slots should use a database-backed curation model rather than authorization roles.
+
+Authentication should retain magic links as a fallback and may add Google and GitHub OAuth through Supabase. Existing accounts must link new identities while signed in so their stable user ID and ownership remain unchanged. Itch.io should be a separately connected creator integration for profile verification or imports, not a primary login provider, because its API uses OAuth implicit flow and does not provide a dependable JamCards email identity.
+
+Account email in Supabase supports login, recovery, and transactional communication. Marketing or newsletter mail requires separate explicit consent, verification, and unsubscribe records. Future admin, moderator, and curator roles remain separate from ownership, featured status, profiles, login providers, and email addresses.
+
 ## Card-First Experience
 
 The cards remain the visual and interaction focus.
