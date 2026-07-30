@@ -5,6 +5,8 @@ export type ParticipationState = "sign_in" | "host" | "available" | "joined" | "
 export interface ParticipationContext {
   state: ParticipationState;
   canLeave: boolean;
+  canSubmit: boolean;
+  hasOutcome: boolean;
   evaluatedAt: string;
   nextBoundaryAt: string | null;
 }
@@ -34,10 +36,10 @@ export interface JamAttemptRow {
 }
 
 export function parseParticipationContext(value: unknown): ParticipationContext | null {
-  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
+  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || typeof value.can_submit !== "boolean" || typeof value.has_outcome !== "boolean" || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
     return null;
   }
-  return { state: value.state, canLeave: value.can_leave, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
+  return { state: value.state, canLeave: value.can_leave, canSubmit: value.can_submit, hasOutcome: value.has_outcome, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
 }
 
 export function parseAttemptsPage(value: unknown) {

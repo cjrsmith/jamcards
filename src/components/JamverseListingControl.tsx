@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { setJamverseListing } from "@/app/jamverse-actions";
 
 export function JamverseListingControl({
   challengeId,
   initialListed,
+  jamSlug,
 }: {
   challengeId: string;
   initialListed: boolean;
+  jamSlug: string;
 }) {
   const [listed, setListed] = useState(initialListed);
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   useEffect(() => {
     setListed(initialListed);
@@ -30,11 +34,12 @@ export function JamverseListingControl({
 
     startTransition(async () => {
       try {
-        const result = await setJamverseListing(challengeId, nextListed);
+        const result = await setJamverseListing(challengeId, nextListed, jamSlug);
         setMessage(result.message);
 
         if (result.ok) {
           setListed(result.listed);
+          router.refresh();
         }
       } catch {
         setMessage("The Jamverse listing could not be changed.");

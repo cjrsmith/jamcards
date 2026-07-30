@@ -189,3 +189,18 @@ function isCalendarDate(value: string) {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+
+export function getHostSubmissionErrors(code: unknown): Record<string, string> {
+  if (code === "AUTH_REQUIRED") return { form: "Sign in to add a Game." };
+  if (code === "JAM_NOT_ELIGIBLE") return { form: "This Jam is no longer eligible for a host Game." };
+  if (code === "TIMED_JAM_NOT_EXPIRED") return { form: "This timed Jam is still active. Add the Game after its deadline." };
+  if (code === "INVALID_COMPLETION_DATE") return { completedOn: "Choose a valid completion date." };
+  if (code === "COMPLETION_DATE_IN_FUTURE") return { completedOn: "The completion date cannot be in the future." };
+  if (code === "COMPLETION_DATE_BEFORE_JAM") return { completedOn: "The completion date cannot be before this Jam started." };
+  if (code === "INVALID_TITLE") return { title: "Enter a title of 120 characters or fewer." };
+  if (code === "INVALID_GAME_URL") return { gameUrl: "Enter a public HTTPS Game or project URL." };
+  if (code === "INVALID_SOURCE_URL") return { sourceUrl: "Enter a public HTTPS source URL." };
+  if (code === "INVALID_DESCRIPTION") return { description: "Enter a description of 4,000 characters or fewer." };
+  if (code === "INVALID_THUMBNAIL_URL") return { thumbnailUrl: "Use an HTTPS image hosted by Itch.io or GitHub." };
+  return { form: "The Game could not be added. Please try again." };
+}

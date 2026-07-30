@@ -186,6 +186,8 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
+      get_public_jam_submissions: { Args: { p_slug: string; p_limit: number; p_offset: number }; Returns: Json };
       create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
       set_attempt_game_publication: { Args: { p_jam_slug: string; p_published: boolean }; Returns: Json };
       get_my_attempt_game_context: { Args: { p_jam_slug: string }; Returns: Json };
@@ -300,18 +302,6 @@ export interface Database {
           rerolls_remaining: number;
           version: number;
         }>;
-      };
-      publish_game_submission: {
-        Args: {
-          p_challenge_id: string;
-          p_title: string;
-          p_game_url: string;
-          p_source_url: string;
-          p_completed_on: string;
-          p_description: string;
-          p_thumbnail_url: string;
-        };
-        Returns: Array<{ game_slug: string }>;
       };
       get_public_game: {
         Args: { p_slug: string };

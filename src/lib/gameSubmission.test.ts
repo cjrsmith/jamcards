@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isJamAwaitingSubmission, validateGameSubmission } from "./gameSubmission";
+import { getHostSubmissionErrors, isJamAwaitingSubmission, validateGameSubmission } from "./gameSubmission";
 
 const validInput = {
   title: "One Button Weekend",
@@ -91,5 +91,13 @@ describe("isJamAwaitingSubmission", () => {
     )).toBe(false);
     expect(isJamAwaitingSubmission("current", null, false, now)).toBe(false);
     expect(isJamAwaitingSubmission("finalised", null, true, now)).toBe(false);
+  });
+});
+
+describe("host submission errors", () => {
+  it("maps database business errors to actionable fields", () => {
+    expect(getHostSubmissionErrors("COMPLETION_DATE_BEFORE_JAM")).toEqual({ completedOn: "The completion date cannot be before this Jam started." });
+    expect(getHostSubmissionErrors("INVALID_GAME_URL").gameUrl).toBeDefined();
+    expect(getHostSubmissionErrors("unexpected").form).toBe("The Game could not be added. Please try again.");
   });
 });

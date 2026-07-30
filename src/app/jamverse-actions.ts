@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function setJamverseListing(challengeId: string, listed: boolean) {
-  if (!isUuid(challengeId) || typeof listed !== "boolean") {
+export async function setJamverseListing(challengeId: string, listed: boolean, jamSlug: string) {
+  if (!isUuid(challengeId) || typeof listed !== "boolean" || !/^jam-[a-z0-9-]{1,96}$/.test(jamSlug)) {
     return { ok: false as const, message: "The Jamverse listing request is invalid." };
   }
 
@@ -46,6 +46,7 @@ export async function setJamverseListing(challengeId: string, listed: boolean) {
   revalidatePath("/jamverse");
   revalidatePath("/creator/[handle]", "page");
   revalidatePath("/shelf");
+  revalidatePath(`/jam/${jamSlug}`);
 
   const isListed = data === "listed";
   return {

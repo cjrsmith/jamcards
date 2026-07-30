@@ -3,10 +3,10 @@ import { parseAttemptsPage, parseParticipationContext, safeReturnPath } from "@/
 
 describe("participation context", () => {
   it("parses a joined context", () => {
-    expect(parseParticipationContext({ state: "joined", can_leave: true, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
+    expect(parseParticipationContext({ state: "joined", can_leave: true, can_submit: true, has_outcome: false, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, canSubmit: true, hasOutcome: false, evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
   });
   it("rejects unknown states", () => {
-    expect(parseParticipationContext({ state: "private", can_leave: false, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
+    expect(parseParticipationContext({ state: "private", can_leave: false, can_submit: false, has_outcome: false, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
   });
 });
 

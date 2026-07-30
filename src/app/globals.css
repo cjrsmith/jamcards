@@ -244,7 +244,7 @@ button,
 
 .primary-action {
   background: var(--accent);
-  color: white;
+  color: var(--ink-dark);
   font-size: 1.25rem;
   padding: 0.72rem 2.4rem;
 }
@@ -2070,4 +2070,32 @@ button,
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.jam-submissions {
+  margin: clamp(3.5rem, 8vw, 7rem) auto 1rem;
+  max-width: 72rem;
+  width: 100%;
+}
+.jam-submissions-heading { margin: 0 auto 1.75rem; max-width: 42rem; text-align: center; }
+.jam-submissions-heading h2 { font-size: clamp(2.8rem, 7vw, 5.5rem); line-height: 0.9; }
+.jam-submissions-heading > p:last-child { color: var(--muted); margin-top: 0.75rem; }
+.jam-submission-grid { display: grid; gap: clamp(1rem, 2.5vw, 1.75rem); grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.jam-submission-slip { background: #f5efdf; border: 3px solid var(--ink-dark); box-shadow: 0.5rem 0.6rem 0 rgba(5, 21, 13, 0.42); color: var(--ink-dark); display: grid; gap: 0.75rem; min-height: 13rem; padding: 1.15rem; transform: rotate(-0.45deg); }
+.jam-submission-grid li:nth-child(even) .jam-submission-slip { transform: rotate(0.45deg); }
+.jam-submission-kind { background: var(--accent); border: 2px solid var(--ink-dark); justify-self: start; padding: 0.25rem 0.5rem; text-transform: uppercase; }
+.jam-submission-slip[data-kind="participant"] .jam-submission-kind { background: var(--interaction); color: var(--ink); }
+.jam-submission-slip h3 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 0.95; overflow-wrap: anywhere; }
+.jam-submission-slip h3 a, .jam-submission-slip p a { color: inherit; }
+.jam-submission-slip p { margin-top: auto; min-width: 0; overflow-wrap: anywhere; }
+.jam-submission-slip a:focus-visible, .participation-ticket a:focus-visible, .participation-ticket button:focus-visible { outline-color: var(--ink-dark); }
+.jam-submission-slip time { font-size: 0.85rem; text-transform: uppercase; }
+.jam-submissions .jamverse-pagination { margin-top: 2rem; }
+
+@media (max-width: 900px) {
+  .jam-submission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .jam-submission-grid { grid-template-columns: 1fr; }
+  .jam-submission-slip, .jam-submission-grid li:nth-child(even) .jam-submission-slip { transform: none; }
 }

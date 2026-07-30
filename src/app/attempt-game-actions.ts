@@ -26,7 +26,7 @@ export async function createAttemptGame(input: unknown) {
     if (error) console.error("Attempt Game creation failed", { code: error.code });
     return failure({ form: "This attempt cannot accept a Game yet, or already has one." });
   }
-  revalidateOutcomePages((data as Record<string, unknown>).slug as string);
+  revalidateOutcomePages((data as Record<string, unknown>).slug as string, values.jamSlug);
   return { ok: true as const, errors: {}, message: "Game saved privately.", slug: (data as Record<string, unknown>).slug as string };
 }
 
@@ -42,14 +42,15 @@ export async function setAttemptGamePublished(jamSlug: string, published: boolea
   }
   const slug = (data as Record<string, unknown>).slug;
   if (typeof slug !== "string") return failure({ form: "The publication state is invalid." });
-  revalidateOutcomePages(slug);
+  revalidateOutcomePages(slug, jamSlug);
   return { ok: true as const, errors: {}, message: published ? "Game published." : "Game returned to private.", slug };
 }
 
 function failure(errors: Record<string, string>) { return { ok: false as const, errors, message: errors.form ?? "Check the highlighted fields.", slug: null }; }
-function revalidateOutcomePages(slug: string) {
+function revalidateOutcomePages(slug: string, jamSlug: string) {
   revalidatePath("/shelf");
   revalidatePath(`/game/${slug}`);
+  revalidatePath(`/jam/${jamSlug}`);
   revalidatePath("/creator/[handle]", "page");
 }
 

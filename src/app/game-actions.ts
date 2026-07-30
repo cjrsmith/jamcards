@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { validateGameSubmission } from "@/lib/gameSubmission";
+import { getHostSubmissionErrors, validateGameSubmission } from "@/lib/gameSubmission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function submitGame(input: unknown) {
@@ -43,7 +43,7 @@ export async function submitGame(input: unknown) {
   }
 
   const game = validation.value;
-  const { data, error } = await supabase.rpc("publish_game_submission", {
+  const { data, error } = await supabase.rpc("submit_host_game", {
     p_challenge_id: values.challengeId,
     p_title: game.title,
     p_game_url: game.gameUrl,
@@ -54,20 +54,18 @@ export async function submitGame(input: unknown) {
   });
 
   if (error) {
-    console.error("Game submission failed", {
-      code: error.code,
-      userId: user.id,
-      challengeId: values.challengeId,
-    });
-    return submissionFailure({
-      form: "This Jam is not ready for a game submission, or already has one.",
-    });
+    console.error("Host Game submission failed", { code: error.code, operation: "submit_host_game", userId: user.id, challengeId: values.challengeId });
+    return submissionFailure({ form: "The Game could not be added. Please try again." });
   }
 
-  const gameSlug = data?.[0]?.game_slug;
+  if (!isRecord(data) || data.ok !== true) {
+    return submissionFailure(getHostSubmissionErrors(isRecord(data) ? data.error_code : null));
+  }
 
-  if (!gameSlug) {
-    return submissionFailure({ form: "The game could not be published. Please try again." });
+  const gameSlug = data.game_slug;
+  const jamSlug = data.jam_slug;
+  if (typeof gameSlug !== "string" || typeof jamSlug !== "string") {
+    return submissionFailure({ form: "The Game could not be added. Please try again." });
   }
 
   revalidatePath("/");
@@ -75,6 +73,7 @@ export async function submitGame(input: unknown) {
   revalidatePath("/jamverse");
   revalidatePath("/creator/[handle]", "page");
   revalidatePath(`/game/${gameSlug}`);
+  revalidatePath(`/jam/${jamSlug}`);
 
   return {
     ok: true as const,
@@ -111,3 +110,5 @@ function hasBoundedStringFields(values: Record<string, unknown>) {
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }

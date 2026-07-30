@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   archiveCurrentChallenge,
@@ -58,6 +58,7 @@ interface JamCardsTableProps {
   jamverseListing: { challengeId: string; isListed: boolean } | null;
   participationContext: ParticipationContext | null;
   view: "home" | "concoct" | "public";
+  afterStage?: ReactNode;
 }
 
 export function JamCardsTable({
@@ -78,6 +79,7 @@ export function JamCardsTable({
   jamverseListing,
   participationContext,
   view,
+  afterStage,
 }: JamCardsTableProps) {
   const [slots, setSlots] = useState(initialSlots);
   const [discardedCards, setDiscardedCards] = useState(initialDiscardedCards);
@@ -568,6 +570,7 @@ export function JamCardsTable({
             key={jamverseListing.challengeId}
             challengeId={jamverseListing.challengeId}
             initialListed={jamverseListing.isListed}
+            jamSlug={publicSlug ?? ""}
           />
         ) : null}
 
@@ -604,6 +607,8 @@ export function JamCardsTable({
       <span className="discard-count" aria-hidden="true">
         {discardedCards.length > 0 ? `${discardedCards.length} discarded` : ""}
       </span>
+
+      {afterStage}
     </main>
   );
 }
