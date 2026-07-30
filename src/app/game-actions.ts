@@ -54,11 +54,14 @@ export async function submitGame(input: unknown) {
   });
 
   if (error) {
-    console.error("Host Game submission failed", { code: error.code, operation: "submit_host_game", userId: user.id, challengeId: values.challengeId });
+    console.error("Host Game submission failed", { code: error.code, message: error.message, operation: "submit_host_game", userId: user.id, challengeId: values.challengeId });
     return submissionFailure({ form: "The Game could not be added. Please try again." });
   }
 
   if (!isRecord(data) || data.ok !== true) {
+    if (!isRecord(data) || typeof data.error_code !== "string") {
+      console.error("Host Game submission returned an invalid envelope", { operation: "submit_host_game", userId: user.id, challengeId: values.challengeId });
+    }
     return submissionFailure(getHostSubmissionErrors(isRecord(data) ? data.error_code : null));
   }
 
