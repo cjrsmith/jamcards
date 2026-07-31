@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   activeAuthFlowCookieName, authCallbackUrl, authFlowCookieName, authFlowCookiePath, encodeActiveAuthFlow, encodeAuthFlowTransaction,
-  getSiteUrl, isRecentSignIn, parseActiveAuthFlow, parseOAuthProvider,
+  getSiteUrl, identityLinkStartStatus, isRecentSignIn, parseActiveAuthFlow, parseOAuthProvider,
 } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/jamAttempts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -74,8 +74,12 @@ export async function startIdentityLink(formData: FormData) {
     },
   });
   if (error || !data.url) {
-    console.error("OAuth identity link failed to start", { provider, code: error?.code, userId: user.id });
-    redirect(profileAuthUrl("link-start-failed", provider));
+    const status = identityLinkStartStatus(error?.code, Boolean(data.url)) ?? "link-start-failed";
+    console.error("OAuth identity link failed to start", {
+      provider, code: error?.code ?? "missing_authorization_url", status: error?.status,
+      errorType: error?.name, hasRedirectUrl: Boolean(data.url), userId: user.id,
+    });
+    redirect(profileAuthUrl(status, provider));
   }
   cookieStore.set(authFlowCookieName("link"), encodeAuthFlowTransaction({
     flow: "link", nonce, provider, next: "/profile", userId: user.id, expiresAt: Date.now() + 5 * 60_000,

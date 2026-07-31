@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  encodeActiveAuthFlow, encodeAuthFlowTransaction, getSiteUrl, isRecentSignIn, oauthErrorStatus, parseActiveAuthFlow, parseAuthFlowTransaction,
+  encodeActiveAuthFlow, encodeAuthFlowTransaction, getSiteUrl, identityLinkStartStatus, isRecentSignIn, oauthErrorStatus, parseActiveAuthFlow, parseAuthFlowTransaction,
   parseOAuthProvider, profileAuthStatusMessage, signInStatusMessage,
   type AuthFlowTransaction,
 } from "@/lib/auth";
@@ -62,6 +62,13 @@ describe("site URL", () => {
 });
 
 describe("authentication status", () => {
+  it("maps identity-link configuration and session failures", () => {
+    expect(identityLinkStartStatus("manual_linking_disabled", false)).toBe("link-not-enabled");
+    expect(identityLinkStartStatus("provider_disabled", false)).toBe("link-provider-unavailable");
+    expect(identityLinkStartStatus("session_expired", false)).toBe("link-session-expired");
+    expect(profileAuthStatusMessage("link-not-enabled", "github")).toBe("Account connections are not enabled yet.");
+  });
+
   it("distinguishes provider cancellation from provider failure", () => {
     expect(oauthErrorStatus("access_denied", "oauth")).toBe("oauth-cancelled");
     expect(oauthErrorStatus("server_error", "link")).toBe("link-callback-failed");

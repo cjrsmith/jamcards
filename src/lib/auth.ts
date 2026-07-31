@@ -36,6 +36,14 @@ export function parseActiveAuthFlow(value: string | undefined, now = Date.now())
   } catch { return null; }
 }
 
+export function identityLinkStartStatus(errorCode: unknown, hasRedirectUrl: boolean) {
+  if (errorCode === "manual_linking_disabled") return "link-not-enabled";
+  if (errorCode === "provider_disabled" || errorCode === "oauth_provider_not_supported") return "link-provider-unavailable";
+  if (["session_not_found", "session_expired", "refresh_token_not_found", "bad_jwt", "no_authorization"].includes(String(errorCode))) return "link-session-expired";
+  if (["over_request_rate_limit", "over_email_send_rate_limit"].includes(String(errorCode))) return "link-rate-limited";
+  return hasRedirectUrl ? null : "link-start-failed";
+}
+
 export function oauthErrorStatus(error: string | null, flow: AuthFlow) {
   if (error === "access_denied") return flow === "oauth" ? "oauth-cancelled" : "link-cancelled";
   return flow === "oauth" ? "oauth-callback-failed" : "link-callback-failed";
@@ -97,6 +105,10 @@ export function profileAuthStatusMessage(value: unknown, providerValue: unknown)
   const messages: Record<string, string> = {
     "linked": label + " is now connected to this JamCards account.", "already-linked": label + " is already connected.",
     "link-start-failed": label + " could not be connected. Please try again later.",
+    "link-not-enabled": "Account connections are not enabled yet.",
+    "link-provider-unavailable": label + " connection is not configured in the active authentication project.",
+    "link-session-expired": "Your session expired. Sign in again before connecting " + label + ".",
+    "link-rate-limited": "Too many connection attempts. Wait a moment and try again.",
     "link-invalid": "That connection request is invalid or expired.", "link-cancelled": label + " connection was canceled.",
     "link-callback-failed": label + " could not be connected. Please try again.",
     "link-session-changed": "The connection was stopped because the JamCards account changed.",

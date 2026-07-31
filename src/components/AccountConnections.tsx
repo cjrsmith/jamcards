@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { startIdentityLink } from "@/app/auth-actions";
 import { oauthProviders, type OAuthProvider } from "@/lib/auth";
 
@@ -31,7 +32,7 @@ export function AccountConnections({ email, linkedProviders, message }: { email:
               {isConnected ? <span className="connection-status">Connected</span> : (
                 <form action={startIdentityLink}>
                   <input type="hidden" name="provider" value={provider.id} />
-                  <button className="secondary-action" type="submit">Connect {provider.label}</button>
+                  <ConnectButton label={provider.label} />
                 </form>
               )}
             </div>
@@ -41,4 +42,9 @@ export function AccountConnections({ email, linkedProviders, message }: { email:
       <p className="account-security-note">For safety, connecting a provider requires a recent sign-in. Disconnecting methods is not available yet.</p>
     </section>
   );
+}
+
+function ConnectButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return <button className="secondary-action" type="submit" disabled={pending}>{pending ? "Connecting..." : "Connect " + label}</button>;
 }

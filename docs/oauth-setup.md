@@ -40,7 +40,7 @@ The provider-console callback is different: Google, GitHub, and Discord redirect
 
 ### Manual Identity Linking
 
-Enable **Manual Identity Linking** in Supabase Authentication settings. The exact grouping can vary with Dashboard updates; search the Authentication settings for **Manual Linking** if it is not shown inside a provider panel. JamCards requires this for the Google, GitHub, and Discord connection controls on `/profile`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
+Open **Supabase Dashboard -> Authentication -> Sign In / Providers**. Under **User Signups**, enable **Allow manual linking**, then save the changes. This is separate from enabling Google, GitHub, or Discord. JamCards requires it for the provider connection controls on `/profile`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
 
 ## 3. Configure Google
 
@@ -128,6 +128,17 @@ For Jesse and every existing magic-link user:
 
 If an identity already belongs to a different Supabase user, linking fails. Supabase may automatically link OAuth identities that return the same verified email, but JamCards does not perform custom email-based account merges. Existing and founder accounts should still use authenticated Profile linking, especially when provider emails differ.
 
+### Troubleshoot Connection Buttons
+
+Signing in normally with a provider can automatically link it when Supabase receives the same verified email. That does not prove manual linking is enabled. The **Connect Google**, **Connect GitHub**, and **Connect Discord** buttons use a separate Supabase manual-linking endpoint.
+
+If a Connect button returns immediately without opening the provider:
+
+- **Account connections are not enabled yet:** enable **Allow manual linking** in the active Supabase project.
+- **Provider connection is not configured:** confirm that provider is enabled in the same project referenced by `NEXT_PUBLIC_SUPABASE_URL`.
+- **Your session expired:** sign out, sign in again, and retry from `/profile` within 15 minutes.
+- **Too many connection attempts:** wait briefly before retrying.
+
 ## 9. Verify New Sign-In
 
 Use a separate test account to verify:
@@ -151,7 +162,7 @@ Before testing the JamCards buttons, confirm all of these in Supabase:
 - **Authentication -> Providers -> Discord:** Enabled with its client ID and secret.
 - **Authentication -> URL Configuration -> Site URL:** Set to the JamCards application origin.
 - **Authentication -> URL Configuration -> Redirect URLs:** All three JamCards callback paths are allowlisted for the active environment.
-- **Authentication settings -> Manual Identity Linking:** Enabled.
+- **Authentication -> Sign In / Providers -> User Signups -> Allow manual linking:** Enabled and saved.
 - **Authentication -> Email Templates -> Magic Link:** Branded template saved with `{{ .ConfirmationURL }}` intact.
 - **Authentication email/SMTP settings:** Custom SMTP configured before public release.
 - **Authentication -> Rate Limits:** Reviewed for the chosen SMTP provider and expected traffic.
