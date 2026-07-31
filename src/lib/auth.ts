@@ -1,8 +1,9 @@
 import { safeReturnPath } from "@/lib/jamAttempts";
 
 export const oauthProviders = [
-  { id: "google", label: "Google" },
-  { id: "github", label: "GitHub" },
+  { id: "google", label: "Google", mark: "G" },
+  { id: "github", label: "GitHub", mark: "GH" },
+  { id: "discord", label: "Discord", mark: "D" },
 ] as const;
 export type OAuthProvider = typeof oauthProviders[number]["id"];
 export type AuthFlow = "oauth" | "link";
@@ -19,9 +20,9 @@ export interface AuthFlowTransaction {
 }
 
 export function parseOAuthProvider(value: unknown): OAuthProvider | null {
-  return value === "google" || value === "github" ? value : null;
+  return oauthProviders.find((provider) => provider.id === value)?.id ?? null;
 }
-export function providerLabel(provider: OAuthProvider) { return provider === "google" ? "Google" : "GitHub"; }
+export function providerLabel(provider: OAuthProvider) { return oauthProviders.find((candidate) => candidate.id === provider)!.label; }
 export function authFlowCookieName(flow: AuthFlow) { return flow === "oauth" ? "jamcards-oauth-flow" : "jamcards-link-flow"; }
 export function authFlowCookiePath(flow: AuthFlow) { return flow === "oauth" ? "/auth/oauth/callback" : "/auth/link/callback"; }
 export function encodeActiveAuthFlow(flow: ActiveAuthFlow, nonce: string, expiresAt: number) { return encodeURIComponent(JSON.stringify({ flow, nonce, expiresAt })); }

@@ -23,7 +23,7 @@ JAMCARDS_FEATURED_OWNER_ID=featured-supabase-user-id
 
 ## Authentication
 
-JamCards supports Google and GitHub OAuth with email magic links retained as the fallback and recovery method. Supabase may create an account on first sign-in, so production signup policy must match the intended release phase. Configure the exact local and deployed callback URLs in Supabase Auth settings as documented in [Google And GitHub OAuth Setup](oauth-setup.md).
+JamCards supports Google, GitHub, and Discord OAuth with email magic links retained as the fallback and recovery method. Supabase may create an account on first sign-in, so production signup policy must match the intended release phase. Configure the exact local and deployed callback URLs in Supabase Auth settings as documented in [Google, GitHub, And Discord OAuth Setup](oauth-setup.md).
 
 Magic links, provider sign-in, and authenticated identity linking use separate callbacks. Each callback validates its continuation or one-time flow transaction before exchanging the PKCE code. Existing users must connect providers while signed in so their stable Supabase UUID and ownership remain unchanged.
 
@@ -33,7 +33,7 @@ Supabase `auth.users.id` is the stable account principal for every user. Owned r
 
 Jesse Smithereens uses the public handle `jesse`. Set `JAMCARDS_FEATURED_OWNER_ID` to Jesse's Supabase user UUID to select Jesse's Jam as the signed-out Home fallback. Public links use `/creator/jesse` and do not expose the UUID. This environment setting is editorial configuration only and grants no authorization.
 
-Google and GitHub are Supabase social OAuth providers. The founder account must connect them through authenticated identity linking rather than creating a new provider account. Itch.io remains a separate connected-account integration. Future marketing communication requires a consent model separate from `auth.users.email`, and future admin/moderator/curator roles require private UUID-based role grants.
+Google, GitHub, and Discord are Supabase social OAuth providers. The founder account must connect them through authenticated identity linking rather than creating a new provider account. Itch.io remains a separate connected-account integration. Future marketing communication requires a consent model separate from `auth.users.email`, and future admin/moderator/curator roles require private UUID-based role grants.
 
 ## Database
 

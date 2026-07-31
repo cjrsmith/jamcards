@@ -26,7 +26,7 @@ Then open the local URL shown by Next.js, usually `http://localhost:3000`.
 
 ## OAuth Development
 
-Google and GitHub client secrets are configured in Supabase Dashboard, not in `.env.local`. Follow [Google And GitHub OAuth Setup](oauth-setup.md). The local Supabase redirect allowlist must include:
+Google, GitHub, and Discord client secrets are configured in Supabase Dashboard, not in `.env.local`. Follow [Google, GitHub, And Discord OAuth Setup](oauth-setup.md). The local Supabase redirect allowlist must include:
 
 ```text
 http://localhost:3000/auth/callback

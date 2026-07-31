@@ -26,7 +26,7 @@ export function AccountConnections({ email, linkedProviders, message }: { email:
           const isConnected = connected.has(provider.id);
           return (
             <div className="account-method-row" key={provider.id}>
-              <span className="provider-mark" aria-hidden="true">{provider.id === "google" ? "G" : "GH"}</span>
+              <span className="provider-mark" aria-hidden="true">{provider.mark}</span>
               <div><strong>{provider.label}</strong><span>{isConnected ? "Connected to this JamCards account." : "Not connected."}</span></div>
               {isConnected ? <span className="connection-status">Connected</span> : (
                 <form action={startIdentityLink}>

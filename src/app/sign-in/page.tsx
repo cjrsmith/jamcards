@@ -53,7 +53,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                 <form action={startOAuthSignIn} key={provider.id}>
                   <input type="hidden" name="provider" value={provider.id} />
                   <input type="hidden" name="next" value={next} />
-                  <button className="provider-action" type="submit"><span className="provider-mark" aria-hidden="true">{provider.id === "google" ? "G" : "GH"}</span>Continue with {provider.label}</button>
+                  <button className="provider-action" type="submit"><span className="provider-mark" aria-hidden="true">{provider.mark}</span>Continue with {provider.label}</button>
                 </form>
               ))}
             </div>
@@ -66,7 +66,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                 Send sign-in link
               </button>
             </form>
-            <p className="owner-note auth-linking-note">Already have a JamCards account? Use its magic-link email first, then connect Google or GitHub from your Profile.</p>
+            <p className="owner-note auth-linking-note">Already have a JamCards account? Use its magic-link email first, then connect another provider from your Profile.</p>
           </div>
         )}
       </section>

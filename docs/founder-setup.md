@@ -82,7 +82,7 @@ Magic-link continuations preserve safe local return paths, including returning a
 
 ## 7. Connect Login Providers
 
-Follow [Google And GitHub OAuth Setup](oauth-setup.md), then:
+Follow [Google, GitHub, And Discord OAuth Setup](oauth-setup.md), then:
 
 1. Record the founder's existing Supabase User UID.
 2. Sign in to the existing founder account with its magic link.

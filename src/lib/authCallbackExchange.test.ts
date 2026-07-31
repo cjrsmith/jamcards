@@ -76,10 +76,10 @@ describe("successful authentication callbacks", () => {
 
   it("keeps the same UUID when linking and does not create a login-session marker", async () => {
     const nonce = "d".repeat(64);
-    const user = { id: userId, identities: [{ provider: "github" }] };
+    const user = { id: userId, identities: [{ provider: "discord" }] };
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user }, error: null });
     mocks.getUser.mockResolvedValue({ data: { user }, error: null });
-    const transaction = encodeAuthFlowTransaction({ flow: "link", nonce, provider: "github", next: "/profile", userId, expiresAt: Date.now() + 300_000 });
+    const transaction = encodeAuthFlowTransaction({ flow: "link", nonce, provider: "discord", next: "/profile", userId, expiresAt: Date.now() + 300_000 });
     const response = await linkCallback(requestWithCookies("/auth/link/callback?transaction=" + nonce + "&code=one-time", {
       [activeAuthFlowCookieName]: encodeActiveAuthFlow("link", nonce, Date.now() + 300_000),
       [authFlowCookieName("link")]: transaction,

@@ -19,6 +19,7 @@ describe("OAuth providers", () => {
   it("allows only configured providers", () => {
     expect(parseOAuthProvider("google")).toBe("google");
     expect(parseOAuthProvider("github")).toBe("github");
+    expect(parseOAuthProvider("discord")).toBe("discord");
     expect(parseOAuthProvider("gitlab")).toBeNull();
   });
 });
@@ -69,6 +70,7 @@ describe("authentication status", () => {
   it("does not reflect arbitrary query-string messages", () => {
     expect(signInStatusMessage("Click this malicious link")).toBeNull();
     expect(profileAuthStatusMessage("linked", "google")).toContain("Google");
+    expect(profileAuthStatusMessage("linked", "discord")).toContain("Discord");
   });
 
   it("requires a recent sign-in before linking", () => {

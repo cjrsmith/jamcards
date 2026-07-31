@@ -1,6 +1,6 @@
-# Google And GitHub OAuth Setup
+# Google, GitHub, And Discord OAuth Setup
 
-JamCards supports Google and GitHub sign-in through Supabase Auth. Magic links remain enabled as the fallback and recovery method. Provider client secrets belong in the provider console and Supabase Dashboard only; never add them to this repository or a `NEXT_PUBLIC_*` environment variable.
+JamCards supports Google, GitHub, and Discord sign-in through Supabase Auth. Magic links remain enabled as the fallback and recovery method. Provider client secrets belong in the provider console and Supabase Dashboard only; never add them to this repository or a `NEXT_PUBLIC_*` environment variable.
 
 ## 1. Record Existing Account IDs
 
@@ -36,11 +36,11 @@ https://your-production-domain/auth/oauth/callback
 https://your-production-domain/auth/link/callback
 ```
 
-The provider-console callback is different: Google and GitHub redirect to Supabase, and Supabase redirects to one of the JamCards callbacks above.
+The provider-console callback is different: Google, GitHub, and Discord redirect to Supabase, and Supabase redirects to one of the JamCards callbacks above.
 
 ### Manual Identity Linking
 
-Enable **Manual Identity Linking** in Supabase Authentication settings. The exact grouping can vary with Dashboard updates; search the Authentication settings for **Manual Linking** if it is not shown inside a provider panel. JamCards requires this for the **Connect Google** and **Connect GitHub** controls on `/profile`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
+Enable **Manual Identity Linking** in Supabase Authentication settings. The exact grouping can vary with Dashboard updates; search the Authentication settings for **Manual Linking** if it is not shown inside a provider panel. JamCards requires this for the Google, GitHub, and Discord connection controls on `/profile`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
 
 ## 3. Configure Google
 
@@ -73,7 +73,23 @@ https://your-project-ref.supabase.co/auth/v1/callback
 
 A GitHub OAuth App has limited callback configuration. Use separate OAuth Apps for separate Supabase development, staging, and production projects.
 
-## 5. Customize The Magic-Link Email
+## 5. Configure Discord
+
+1. Open the Discord Developer Portal and create or select an application.
+2. Open **OAuth2** for that application.
+3. Add the callback shown by the Supabase Discord provider panel under **Redirects**:
+
+```text
+https://your-project-ref.supabase.co/auth/v1/callback
+```
+
+4. Do not add the JamCards `/auth/oauth/callback` or `/auth/link/callback` URLs to Discord itself. Discord returns to Supabase first.
+5. Copy the Discord Client ID and Client Secret into **Supabase Dashboard -> Authentication -> Providers -> Discord**.
+6. Enable Discord. Supabase uses Discord's default `identify` and `email` scopes; do not add guild, connection, bot, webhook, or administration scopes.
+
+Use separate Discord applications and secrets for separate development, staging, and production Supabase projects.
+
+## 6. Customize The Magic-Link Email
 
 Open **Supabase Dashboard -> Authentication -> Email Templates -> Magic Link**. You can customize the subject and HTML body with JamCards branding.
 
@@ -90,7 +106,7 @@ A safe starting template is:
 
 Useful Supabase template variables include `{{ .ConfirmationURL }}`, `{{ .SiteURL }}`, `{{ .RedirectTo }}`, `{{ .Token }}`, and `{{ .TokenHash }}`. The current JamCards flow only requires `{{ .ConfirmationURL }}`.
 
-## 6. Configure Email Delivery
+## 7. Configure Email Delivery
 
 Supabase's built-in SMTP service is suitable for initial development but has low limits and is not intended for production. Before a public release, configure a custom SMTP provider under Supabase Authentication email/SMTP settings.
 
@@ -98,25 +114,25 @@ Configure the sender name, sender address, SMTP host, port, username, and passwo
 
 Send a real test magic link after every template, Site URL, redirect, or SMTP change. Confirm the button opens JamCards, removes the one-time code from the final URL, and returns to the requested local page.
 
-## 7. Connect Existing Accounts Safely
+## 8. Connect Existing Accounts Safely
 
 For Jesse and every existing magic-link user:
 
 1. Sign in with the established magic-link email.
 2. Open `/profile` within 15 minutes of signing in.
-3. Under **Ways you can sign in**, select **Connect Google** or **Connect GitHub**.
+3. Under **Ways you can sign in**, select **Connect Google**, **Connect GitHub**, or **Connect Discord**.
 4. Complete provider consent in the same browser.
 5. Confirm the provider shows **Connected**.
 6. Sign out and sign in with the connected provider.
 7. Verify the Supabase UUID, creator profile, Jams, Games, attempts, and Shelf are unchanged.
 
-If an identity already belongs to a different Supabase user, linking fails. JamCards does not merge users based on matching email addresses or profile metadata.
+If an identity already belongs to a different Supabase user, linking fails. Supabase may automatically link OAuth identities that return the same verified email, but JamCards does not perform custom email-based account merges. Existing and founder accounts should still use authenticated Profile linking, especially when provider emails differ.
 
-## 8. Verify New Sign-In
+## 9. Verify New Sign-In
 
 Use a separate test account to verify:
 
-- Google and GitHub can create a new JamCards session.
+- Google, GitHub, and Discord can create a new JamCards session.
 - Provider cancellation returns a fixed, non-sensitive message.
 - Safe continuation links still return to the intended Jam.
 - Magic-link sign-in still works.
@@ -125,13 +141,14 @@ Use a separate test account to verify:
 
 Keep magic links enabled as a recovery and rollback path.
 
-## 9. Supabase Completion Checklist
+## 10. Supabase Completion Checklist
 
 Before testing the JamCards buttons, confirm all of these in Supabase:
 
 - **Authentication -> Providers -> Email:** Enabled.
 - **Authentication -> Providers -> Google:** Enabled with its client ID and secret.
 - **Authentication -> Providers -> GitHub:** Enabled with its client ID and secret.
+- **Authentication -> Providers -> Discord:** Enabled with its client ID and secret.
 - **Authentication -> URL Configuration -> Site URL:** Set to the JamCards application origin.
 - **Authentication -> URL Configuration -> Redirect URLs:** All three JamCards callback paths are allowlisted for the active environment.
 - **Authentication settings -> Manual Identity Linking:** Enabled.
@@ -139,4 +156,4 @@ Before testing the JamCards buttons, confirm all of these in Supabase:
 - **Authentication email/SMTP settings:** Custom SMTP configured before public release.
 - **Authentication -> Rate Limits:** Reviewed for the chosen SMTP provider and expected traffic.
 
-JamCards currently allowlists Google and GitHub in application code. Enabling Discord or another provider in Supabase alone will not display or accept it until that provider is deliberately added to JamCards.
+JamCards currently allowlists Google, GitHub, and Discord in application code. Enabling another provider in Supabase alone will not display or accept it until that provider is deliberately added to JamCards.
