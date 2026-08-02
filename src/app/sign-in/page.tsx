@@ -12,14 +12,24 @@ interface SignInPageProps {
   }>;
 }
 
+function errorCode(value: unknown) {
+  const code = value && typeof value === "object" && "code" in value ? value.code : value;
+  return typeof code === "string" && /^[a-z0-9_.:-]{1,100}$/i.test(code) ? code : undefined;
+}
+
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const { status, next: requestedNext } = await searchParams;
   const next = safeReturnPath(requestedNext);
   const message = signInStatusMessage(status);
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: { email?: string | null } | null = null;
+  try {
+    const supabase = await createSupabaseServerClient();
+    const result = await supabase.auth.getUser();
+    if (result.error) console.error("Sign-in session check failed", { operation: "get_user", code: errorCode(result.error) });
+    else user = result.data.user;
+  } catch (error) {
+    console.error("Sign-in session check failed", { operation: "get_user", code: errorCode(error) });
+  }
 
   return (
     <main id="main-content" className="owner-shell">

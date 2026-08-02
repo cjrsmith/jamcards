@@ -25,7 +25,9 @@ JAMCARDS_FEATURED_OWNER_ID=featured-supabase-user-id
 
 JamCards supports Google, GitHub, and Discord OAuth with email magic links retained as the fallback and recovery method. Supabase may create an account on first sign-in, so production signup policy must match the intended release phase. Configure the exact local and deployed callback URLs in Supabase Auth settings as documented in [Google, GitHub, And Discord OAuth Setup](oauth-setup.md).
 
-Magic links, provider sign-in, and authenticated identity linking use separate callbacks. Each callback validates its continuation or one-time flow transaction before exchanging the PKCE code. Existing users must connect providers while signed in so their stable Supabase UUID and ownership remain unchanged.
+Magic links, provider sign-in, and authenticated identity linking use separate callbacks. Each callback validates its continuation or one-time flow transaction before exchanging the PKCE code. The request-local cookie journal is checkpointed immediately before exchange. Returned or thrown exchange errors restore that checkpoint before applying a fixed failure response, so no post-checkpoint session chunks or headers reach the browser. OAuth also restores on refreshed UUID or provider validation failure. Link callbacks checkpoint after validating the bound original user, preserving legitimate original-session refresh writes while discarding every exchange or post-exchange write on failure. Existing users must connect providers while signed in so their stable Supabase UUID and ownership remain unchanged.
+
+Intentional sign-out treats strict Supabase local sign-out as the authoritative operation. Returned, thrown, or auth-cookie persistence errors produce the uncertainty message `Sign out could not be confirmed. Refresh and try again before leaving this device.` JamCards flow-cookie cleanup is best effort in that state, while the login-session marker is explicitly cleared only after confirmed Supabase success. Marker cleanup remains best effort after success; failures are sanitized and logged, but the app still returns Home because Supabase authentication is gone.
 
 ## Identity And Editorial Configuration
 
@@ -74,6 +76,8 @@ Direct-link visibility is not the same as Jamverse publication. Jamverse uses a 
 ## Game Submissions
 
 Game submissions are stored separately from immutable finalised Jams. A timed Jam becomes eligible after its timer expires; an untimed finalised Jam is immediately eligible. The database RPC derives ownership from `auth.uid()`, enforces one game per Jam, validates completion dates and public HTTPS URLs, and returns a random public Game slug.
+
+Migration `0020_use_local_game_completion_dates.sql` adds optional `p_local_today` to `submit_host_game` and `create_attempt_game`. The application sends the browser's current local calendar date. Both server actions and RPCs require a non-null supplied date to be within the server UTC submission date plus or minus one day, then cap `completed_on` against that effective local date. The lower bound is always the UTC-derived minimum minus exactly one calendar day: the Jam minimum for a host Game and the attempt minimum for a participant Game. The date controls expose that same bound across month and year boundaries; no completion may be two days earlier. Existing Game retries return their idempotent result before timer or date revalidation. Null preserves the previous UTC upper ceiling for compatible direct callers; malformed or out-of-range application values are rejected before the RPC.
 
 The first submission slice is manual and create-only. It does not fetch submitted URLs, import Itch.io metadata, optimize remote images, or accept file uploads. Thumbnail rendering is restricted to approved Itch.io and GitHub asset hosts.
 

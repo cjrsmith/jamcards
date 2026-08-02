@@ -1,25 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAttemptGame } from "@/app/attempt-game-actions";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
+import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
+import { useLocalCalendarDate } from "@/hooks/useLocalCalendarDate";
 
 type AttemptGameField = "title" | "gameUrl" | "sourceUrl" | "completedOn" | "description";
 
 export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jamSlug: string; jamTitle: string; minimumCompletedOn: string }) {
-  const [values, setValues] = useState({ title: "", gameUrl: "", sourceUrl: "", completedOn: new Date().toISOString().slice(0, 10), description: "" });
+  const [values, setValues] = useState({ title: "", gameUrl: "", sourceUrl: "", completedOn: "", description: "" });
+  const localToday = useLocalCalendarDate();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
   const errorRef = useRef<HTMLDivElement>(null);
+  const previousLocalToday = useRef("");
   const router = useRouter();
+  useEffect(() => {
+    if (!localToday) return;
+    setValues((current) => ({ ...current, completedOn: advanceCompletionDateDefault(current.completedOn, previousLocalToday.current, localToday) }));
+    previousLocalToday.current = localToday;
+  }, [localToday]);
   function field(name: AttemptGameField, value: string) { setValues((current) => ({ ...current, [name]: value })); }
   function submit() {
     if (!window.confirm("Save this Game privately? Its details cannot be edited in this version.")) return;
     startTransition(async () => {
       try {
-        const result = await createAttemptGame({ jamSlug, minimumCompletedOn, ...values });
+        const result = await createAttemptGame({ jamSlug, minimumCompletedOn, ...values, localToday: localCalendarDate() });
         setErrors(result.errors);
         if (result.ok) router.push("/shelf#attempts");
         else window.requestAnimationFrame(() => errorRef.current?.focus());
@@ -29,6 +38,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
       }
     });
   }
+  const completedOnMinimum = completionDateInputMinimum(minimumCompletedOn);
   return (
     <form className="game-submission-form attempt-game-form" action={submit} noValidate>
       <header><p className="stage-kicker">Your attempt</p><h1>Add the Game you made.</h1><p>From {jamTitle}. Review carefully: it is saved privately and cannot yet be edited. Publishing is a separate action.</p></header>
@@ -37,7 +47,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
       <Field label="Game title" name="title" value={values.title} error={errors.title} required onChange={field} />
       <Field label="Game URL" name="gameUrl" type="url" value={values.gameUrl} error={errors.gameUrl} required onChange={field} />
       <Field label="Source URL (optional)" name="sourceUrl" type="url" value={values.sourceUrl} error={errors.sourceUrl} onChange={field} />
-      <Field label="Completed on" name="completedOn" type="date" min={minimumCompletedOn} max={new Date().toISOString().slice(0, 10)} value={values.completedOn} error={errors.completedOn} required onChange={field} />
+      <Field label="Completed on" name="completedOn" type="date" min={completedOnMinimum} max={localToday || undefined} value={values.completedOn} error={errors.completedOn} required onChange={field} />
       <label className="submission-field" htmlFor="attempt-description"><span>Description <RequiredMark /></span><textarea id="attempt-description" rows={6} maxLength={4000} value={values.description} required aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "attempt-description-error" : undefined} onChange={(event) => field("description", event.target.value)} />{errors.description ? <small id="attempt-description-error" className="field-error">{errors.description}</small> : null}</label>
       <div className="dialog-actions"><Link className="text-action" href="/shelf#attempts">Back to My Shelf</Link><button className="primary-action" type="submit" disabled={isPending}>{isPending ? "Saving..." : "Save privately"}</button></div>
     </form>

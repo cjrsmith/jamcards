@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isCompletionOnOrAfterUtcMinimum, resolveSubmissionToday } from "@/lib/calendarDate";
 import { validateGameSubmission } from "@/lib/gameSubmission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,17 +11,20 @@ export async function createAttemptGame(input: unknown) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return failure({ form: "Sign in to save this Game." });
+  if (typeof values.localToday !== "string" || values.localToday.length > 32) return failure({ completedOn: "Choose a valid completion date." });
   if (!hasBoundedFields(values) || typeof values.jamSlug !== "string" || !/^jam-[a-z0-9-]{1,96}$/.test(values.jamSlug)) return failure({ form: "The submission is invalid or oversized." });
-  const validation = validateGameSubmission({ title: values.title, gameUrl: values.gameUrl, sourceUrl: values.sourceUrl, completedOn: values.completedOn, description: values.description, thumbnailUrl: "" });
+  const resolvedToday = resolveSubmissionToday(values.localToday, new Date());
+  if (!resolvedToday) return failure({ completedOn: "Choose a valid completion date." });
+  const validation = validateGameSubmission({ title: values.title, gameUrl: values.gameUrl, sourceUrl: values.sourceUrl, completedOn: values.completedOn, description: values.description, thumbnailUrl: "" }, resolvedToday);
   if (!validation.ok) return failure(validation.errors);
-  if (typeof values.minimumCompletedOn === "string" && validation.value.completedOn < values.minimumCompletedOn) {
+  if (!isCompletionOnOrAfterUtcMinimum(validation.value.completedOn, values.minimumCompletedOn)) {
     return failure({ completedOn: "Completion cannot predate this attempt." });
   }
   const game = validation.value;
   const { data, error } = await supabase.rpc("create_attempt_game", {
     p_jam_slug: values.jamSlug, p_title: game.title, p_game_url: game.gameUrl,
     p_source_url: game.sourceUrl, p_completed_on: game.completedOn,
-    p_description: game.description, p_thumbnail_url: "",
+    p_description: game.description, p_thumbnail_url: "", p_local_today: resolvedToday,
   });
   if (error || !data || typeof data !== "object" || Array.isArray(data) || typeof (data as Record<string, unknown>).slug !== "string") {
     if (error) console.error("Attempt Game creation failed", { code: error.code });

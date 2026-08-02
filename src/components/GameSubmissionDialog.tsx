@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitGame } from "@/app/game-actions";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
+import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
+import { useLocalCalendarDate } from "@/hooks/useLocalCalendarDate";
 
 
 interface GameSubmissionDialogProps {
@@ -23,11 +25,13 @@ export function GameSubmissionDialog({
 }: GameSubmissionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const errorSummaryRef = useRef<HTMLParagraphElement>(null);
+  const previousLocalToday = useRef("");
   const id = useId();
   const [title, setTitle] = useState("");
   const [gameUrl, setGameUrl] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [completedOn, setCompletedOn] = useState("");
+  const localToday = useLocalCalendarDate();
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -37,15 +41,16 @@ export function GameSubmissionDialog({
   useEffect(() => {
     const dialog = dialogRef.current;
 
-    if (open && dialog && !dialog.open) {
-      if (!completedOn) {
-        setCompletedOn(new Date().toISOString().slice(0, 10));
+    if (open && dialog) {
+      if (localToday) {
+        setCompletedOn((current) => advanceCompletionDateDefault(current, previousLocalToday.current, localToday));
+        previousLocalToday.current = localToday;
       }
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
     } else if (!open && dialog?.open) {
       dialog.close();
     }
-  }, [completedOn, open]);
+  }, [localToday, open]);
 
   function closeDialog() {
     if (!isPending) {
@@ -68,6 +73,7 @@ export function GameSubmissionDialog({
           completedOn,
           description,
           thumbnailUrl,
+          localToday: localCalendarDate(),
         });
 
         if (!result.ok || !result.gameSlug) {
@@ -85,6 +91,7 @@ export function GameSubmissionDialog({
     });
   }
 
+  const completedOnMinimum = completionDateInputMinimum(minimumCompletedOn);
   return (
     <dialog
       className="game-dialog"
@@ -176,8 +183,8 @@ export function GameSubmissionDialog({
             name="completedOn"
             required
             type="date"
-            min={minimumCompletedOn || undefined}
-            max={new Date().toISOString().slice(0, 10)}
+            min={completedOnMinimum || undefined}
+            max={localToday || undefined}
             aria-invalid={Boolean(errors.completedOn)}
             aria-describedby={errors.completedOn ? `${id}-completed-on-error` : undefined}
             value={completedOn}

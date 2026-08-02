@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { resolveSubmissionToday } from "@/lib/calendarDate";
 import { getHostSubmissionErrors, validateGameSubmission } from "@/lib/gameSubmission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -25,9 +26,15 @@ export async function submitGame(input: unknown) {
     return submissionFailure({ form: "Sign in to add a game." });
   }
 
+  if (typeof values.localToday !== "string" || values.localToday.length > 32) {
+    return submissionFailure({ completedOn: "Choose a valid completion date." });
+  }
   if (!hasBoundedStringFields(values)) {
     return submissionFailure({ form: "The submission contains invalid or oversized fields." });
   }
+
+  const resolvedToday = resolveSubmissionToday(values.localToday, new Date());
+  if (!resolvedToday) return submissionFailure({ completedOn: "Choose a valid completion date." });
 
   const validation = validateGameSubmission({
     title: values.title,
@@ -36,7 +43,7 @@ export async function submitGame(input: unknown) {
     completedOn: values.completedOn,
     description: values.description,
     thumbnailUrl: values.thumbnailUrl,
-  });
+  }, resolvedToday);
 
   if (!validation.ok) {
     return submissionFailure(validation.errors);
@@ -51,6 +58,7 @@ export async function submitGame(input: unknown) {
     p_completed_on: game.completedOn,
     p_description: game.description,
     p_thumbnail_url: game.thumbnailUrl,
+    p_local_today: resolvedToday,
   });
 
   if (error) {

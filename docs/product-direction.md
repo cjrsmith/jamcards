@@ -195,8 +195,39 @@ The cards remain the visual and interaction focus.
 9. Add profiles, creator search, participation, and Join.
 10. Complete the final visual and interaction polish pass.
 
-## Current Transitional State
+## Current Implementation
 
-The current implementation supports named Jams and three selectable preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists face-down cards, reveals, limited discards, category-deck replacements, Time-card-derived scheduling, irreversible start, and sanitized public links. Expired timed Jams and untimed finalised Jams can receive one manually entered game submission, appear as awaiting or completed entries on My Shelf, and link to a public Game page. It does not yet support custom Recipes, automatic Itch.io metadata, image uploads, submission editing, profiles, participation, or intentional Jamverse publication.
+JamCards currently supports named Jams and three preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists card reveals, limited discards, category replacements, scheduling, irreversible start, and sanitized public links. Hosts and participants can save one create-only Game after the applicable deadline. My Shelf, public Game and Jam pages, explicit Jamverse listing, Join and private attempts, published participant Games, creator profiles, provider identity linking, and private account avatars are implemented. Custom Recipes, metadata import, submission editing, public creator avatars, search, counts, follows, and broader social features remain deferred.
 
-Internal code and database names may continue using `challenge` during this transition. Product-facing language should use Jam consistently.
+Internal code and database names may continue using `challenge`. Product-facing language should use Jam consistently.
+
+## Polish And Launch Plan
+
+### Fix Now - Completed Hardening
+
+- Restore callback cookie-journal checkpoints unless magic-link, OAuth, or identity-link validation fully succeeds.
+- Make intentional local sign-out strict about auth-cookie persistence, retryable, and truthful about uncertainty and best-effort marker cleanup.
+- Validate and persist completion dates against the browser's bounded local calendar date.
+
+### During Polish Before Launch
+
+- Make Account degrade gracefully if the creator-profile request fails.
+- Add clear same-browser PKCE wording for magic-link sign-in.
+- Make and document a truthful avatar removal versus retention decision.
+- Synchronize product, development, Supabase, OAuth, and operator documentation.
+- Define and test the account-erasure and operator process, including private avatar objects.
+
+### Before Launch
+
+- Take an upstream-compatible dependency advisory fix or document a reviewed reachability exception; never use `npm audit fix --force`.
+- Run hosted OAuth, magic-link, avatar, and RLS smoke tests.
+- Decide signup controls, rate limits, and whether CAPTCHA is required.
+- Establish monitoring, privacy, and moderation processes.
+- Rehearse a clean production Supabase and Vercel setup from documented configuration.
+
+### Deferred After MVP
+
+- Server-side avatar byte processing.
+- Self-service provider unlinking with lockout protection.
+- Public creator avatars.
+- Custom Recipes, search, participant counts, follows, and broader social expansion.

@@ -195,9 +195,9 @@ export interface Database {
       get_my_account_profile: { Args: Record<string, never>; Returns: Json };
       is_my_inactive_account_avatar_path: { Args: { p_name: string }; Returns: boolean };
       set_my_account_avatar: { Args: { p_avatar_path: string | null }; Returns: Json };
-      submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
+      submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
       get_public_jam_submissions: { Args: { p_slug: string; p_limit: number; p_offset: number }; Returns: Json };
-      create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
+      create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
       set_attempt_game_publication: { Args: { p_jam_slug: string; p_published: boolean }; Returns: Json };
       get_my_attempt_game_context: { Args: { p_jam_slug: string }; Returns: Json };
       get_public_game_page: { Args: { p_slug: string }; Returns: Json };

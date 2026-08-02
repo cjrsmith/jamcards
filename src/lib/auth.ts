@@ -94,6 +94,7 @@ export function signInStatusMessage(value: unknown) {
     "oauth-invalid": "That sign-in request is invalid or expired.", "oauth-cancelled": "Provider sign-in was canceled.",
     "oauth-start-failed": "Provider sign-in could not be started. Please try again.",
     "oauth-callback-failed": "Provider sign-in could not be completed. Please try again.",
+    "sign-out-failed": "Sign out could not be confirmed. Refresh and try again before leaving this device.",
     "auth-in-progress": "Another authentication attempt is already in progress. Complete it or wait a few minutes before trying again.",
   };
   return typeof value === "string" ? messages[value] ?? null : null;

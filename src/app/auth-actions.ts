@@ -8,7 +8,7 @@ import {
   getSiteUrl, identityLinkStartStatus, isRecentSignIn, parseActiveAuthFlow, parseOAuthProvider,
 } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/jamAttempts";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerActionClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") || "").trim();
@@ -89,13 +89,41 @@ export async function startIdentityLink(formData: FormData) {
 }
 
 export async function signOut() {
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
-  const cookieStore = await cookies();
-  cookieStore.delete(activeAuthFlowCookieName);
+  let signOutError: unknown;
+  try {
+    const supabase = await createSupabaseServerActionClient();
+    signOutError = (await supabase.auth.signOut({ scope: "local" })).error;
+  } catch (error) {
+    signOutError = error;
+  }
+  if (signOutError) {
+    console.error("Sign out could not be confirmed", sanitizedError(signOutError));
+    const cleanupError = await clearJamCardsSignOutCookies(false);
+    if (cleanupError) console.error("Sign-out flow cleanup failed", sanitizedError(cleanupError));
+    redirect(signInUrl("sign-out-failed", "/"));
+  }
+  const cleanupError = await clearJamCardsSignOutCookies(true);
+  if (cleanupError) console.error("Sign-out marker cleanup failed", sanitizedError(cleanupError));
   redirect("/");
 }
 
+async function clearJamCardsSignOutCookies(clearLoginMarker: boolean) {
+  let cookieStore: Awaited<ReturnType<typeof cookies>>;
+  try { cookieStore = await cookies(); } catch (error) { return error; }
+  const markers = [
+    { name: activeAuthFlowCookieName, path: "/" },
+    { name: authFlowCookieName("oauth"), path: authFlowCookiePath("oauth") },
+    { name: authFlowCookieName("link"), path: authFlowCookiePath("link") },
+    ...(clearLoginMarker ? [{ name: "jamcards-login-session", path: "/" }] : []),
+  ];
+  let firstError: unknown;
+  markers.forEach(({ name, path }) => {
+    try { cookieStore.set(name, "", { path, maxAge: 0 }); } catch (error) { firstError ??= error; }
+  });
+  return firstError;
+}
+function sanitizedError(error: unknown) { return error && typeof error === "object" ? { code: "code" in error ? sanitizedToken(error.code) : undefined, name: "name" in error ? sanitizedToken(error.name) : undefined } : {}; }
+function sanitizedToken(value: unknown) { return typeof value === "string" && /^[a-z0-9_.:-]{1,100}$/i.test(value) ? value : undefined; }
 function signInUrl(status: string, next: string) { return "/sign-in?status=" + status + "&next=" + encodeURIComponent(next); }
 function accountAuthUrl(status: string, provider?: string) { return "/account?authStatus=" + status + (provider ? "&provider=" + provider : "") + "#sign-in-methods"; }
 function activeFlowCookieOptions(maxAge: number) { return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge }; }

@@ -75,6 +75,7 @@ describe("authentication status", () => {
   });
 
   it("does not reflect arbitrary query-string messages", () => {
+    expect(signInStatusMessage("sign-out-failed")).toBe("Sign out could not be confirmed. Refresh and try again before leaving this device.");
     expect(signInStatusMessage("Click this malicious link")).toBeNull();
     expect(accountAuthStatusMessage("linked", "google")).toContain("Google");
     expect(accountAuthStatusMessage("linked", "discord")).toContain("Discord");
