@@ -34,7 +34,9 @@ http://localhost:3000/auth/oauth/callback
 http://localhost:3000/auth/link/callback
 ```
 
-Provider testing requires real provider test accounts. Sign in with an existing user's magic link before testing Profile identity linking, and confirm the Supabase UUID does not change.
+Provider testing requires real provider test accounts. Sign in with an existing user's magic link before testing Account identity linking at `/account#sign-in-methods`, and confirm the Supabase UUID does not change.
+
+Account avatars require migration `0019_add_account_avatars.sql`. The browser converts accepted JPG, PNG, or WebP input to a static 256 x 256 WebP before uploading to the inactive one of two bounded private objects, `<uid>/avatar-a.webp` and `<uid>/avatar-b.webp`, in the `account-avatars` bucket. Normal changes and removal retain both private slots for later reuse; use `/account` to test upload, replacement, pointer removal, provider fallback, and initials fallback. Do not use a public bucket or apply the migration to a remote project without review.
 
 ## Verification
 

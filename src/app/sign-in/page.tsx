@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signIn, signOut, startOAuthSignIn } from "@/app/auth-actions";
 import { oauthProviders, signInStatusMessage } from "@/lib/auth";
+import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { safeReturnPath } from "@/lib/jamAttempts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     <main id="main-content" className="owner-shell">
       <section className="owner-panel" aria-labelledby="sign-in-title">
         <p className="eyebrow">Your JamCards account</p>
-        <h1 id="sign-in-title">Sign in or sign up.</h1>
+        <h1 id="sign-in-title">Sign in.</h1>
         <p className="lede">Sign in to Concoct Jams and build your Shelf.</p>
 
         {message ? (
@@ -60,13 +61,14 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
             <div className="auth-divider"><span>or use a magic link</span></div>
             <form className="owner-form" action={signIn}>
               <input type="hidden" name="next" value={next} />
-              <label htmlFor="email">Email address</label>
+              <RequiredFieldNote />
+              <label htmlFor="email">Email address <RequiredMark /></label>
               <input id="email" name="email" type="email" autoComplete="email" required />
               <button className="primary-action" type="submit">
                 Send sign-in link
               </button>
             </form>
-            <p className="owner-note auth-linking-note">Already have a JamCards account? Use its magic-link email first, then connect another provider from your Profile.</p>
+            <p className="owner-note auth-linking-note">Already have a JamCards account? Use its magic-link email first, then connect another provider from Account.</p>
           </div>
         )}
       </section>

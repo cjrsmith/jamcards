@@ -81,7 +81,7 @@ A Shelf contains completed Jams and their games. A Jam whose timer has expired w
 
 ### Profiles And Creators
 
-A public creator profile is an explicit owner-published identity with a stable handle, display name, short bio, active/upcoming listed Jams, and a public Shelf derived only from listed completed Jams. Unpublishing the profile removes creator attribution and the public Shelf without changing Jamverse listings or direct links. Participation, creator search, follows, avatars, and social statistics remain later work.
+A public creator profile is an explicit owner-published identity with a stable handle, display name, short bio, active/upcoming listed Jams, and a public Shelf derived only from listed completed Jams. Unpublishing the profile removes creator attribution and the public Shelf without changing Jamverse listings or direct links. Public creator avatars, creator search, follows, and social statistics remain later work. The private custom avatar used in signed-in account chrome is deliberately separate and is never projected onto creator pages.
 
 ### Jam And Game Pages
 
@@ -166,7 +166,7 @@ Every authenticated account has a stable Supabase user ID. Jams, Games, publicat
 
 Jesse Smithereens is the site's creative host and default editorial creator, but this grants no extra content permissions. The initial implementation uses `JAMCARDS_FEATURED_OWNER_ID` only to choose Jesse's Jam for signed-out Home. Site navigation can intentionally link to the stable public creator URL `/creator/jesse` and Shelf anchor `/creator/jesse#shelf`, just as it can link to any other published creator page. Future creator ordering or multiple feature slots should use a database-backed curation model rather than authorization roles.
 
-Authentication uses Google, GitHub, and Discord OAuth through Supabase while retaining magic links as a fallback. Existing accounts must link new identities while signed in so their stable user ID and ownership remain unchanged. Itch.io should be a separately connected creator integration for profile verification or imports, not a primary login provider, because its API uses OAuth implicit flow and does not provide a dependable JamCards email identity.
+Authentication uses Google, GitHub, and Discord OAuth through Supabase while retaining magic links as a fallback. Sign-in methods and the private account avatar live on `/account`; public creator identity stays on `/profile`. Existing accounts must link new identities while signed in so their stable user ID and ownership remain unchanged. Itch.io should be a separately connected creator integration for profile verification or imports, not a primary login provider, because its API uses OAuth implicit flow and does not provide a dependable JamCards email identity.
 
 Account email in Supabase supports login, recovery, and transactional communication. Marketing or newsletter mail requires separate explicit consent, verification, and unsubscribe records. Future admin, moderator, and curator roles remain separate from ownership, featured status, profiles, login providers, and email addresses.
 

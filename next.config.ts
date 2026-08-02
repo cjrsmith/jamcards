@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
-  : "https:";
+  : null;
 const scriptPolicy = process.env.NODE_ENV === "production"
   ? "script-src 'self' 'unsafe-inline'"
   : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
@@ -11,8 +11,8 @@ const contentSecurityPolicy = [
   scriptPolicy,
   "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://*.itch.zone https://*.githubusercontent.com",
-  `connect-src 'self' ${supabaseOrigin}`,
+  `img-src 'self' data: blob: https://*.itch.zone https://*.googleusercontent.com https://*.githubusercontent.com https://avatars.githubusercontent.com https://cdn.discordapp.com${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "font-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",

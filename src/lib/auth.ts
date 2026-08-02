@@ -99,7 +99,7 @@ export function signInStatusMessage(value: unknown) {
   return typeof value === "string" ? messages[value] ?? null : null;
 }
 
-export function profileAuthStatusMessage(value: unknown, providerValue: unknown) {
+export function accountAuthStatusMessage(value: unknown, providerValue: unknown) {
   const provider = parseOAuthProvider(providerValue);
   const label = provider ? providerLabel(provider) : "Provider";
   const messages: Record<string, string> = {

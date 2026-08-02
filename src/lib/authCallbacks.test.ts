@@ -33,7 +33,7 @@ describe("authentication callback failures", () => {
 
   it("rejects an unbound identity-link callback without changing accounts", async () => {
     const response = await linkCallback(new NextRequest("http://localhost:3000/auth/link/callback?transaction=forged"));
-    expect(response.headers.get("location")).toContain("authStatus=link-invalid");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/account?authStatus=link-invalid#sign-in-methods");
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 });

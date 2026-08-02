@@ -34,9 +34,9 @@ export async function GET(request: NextRequest) {
     console.error("Linked identity was not present after callback", { provider: transaction.provider, userId: existingUser.id });
     return applyTo(failure("link-callback-failed", transaction.provider));
   }
-  return applyTo(profileResponse("linked", transaction.provider));
+  return applyTo(accountResponse("linked", transaction.provider));
 }
-function profileResponse(status: string, provider?: string, clearState = true) { const response = NextResponse.redirect(new URL("/profile?authStatus=" + status + (provider ? "&provider=" + provider : "") + "#sign-in-methods", getSiteUrl())); if (clearState) clearFlowCookie(response); response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0"); return response; }
-function failure(status: string, provider?: string, clearState = true) { return profileResponse(status, provider, clearState); }
+function accountResponse(status: string, provider?: string, clearState = true) { const response = NextResponse.redirect(new URL("/account?authStatus=" + status + (provider ? "&provider=" + provider : "") + "#sign-in-methods", getSiteUrl())); if (clearState) clearFlowCookie(response); response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0"); return response; }
+function failure(status: string, provider?: string, clearState = true) { return accountResponse(status, provider, clearState); }
 function clearFlowCookie(response: NextResponse) { response.cookies.set(authFlowCookieName("link"), "", { path: authFlowCookiePath("link"), maxAge: 0 }); response.cookies.delete(activeAuthFlowCookieName); }
 function singleParameter(url: URL, name: string) { const values = url.searchParams.getAll(name); return values.length === 1 ? values[0] : null; }

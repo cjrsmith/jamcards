@@ -79,12 +79,12 @@ describe("successful authentication callbacks", () => {
     const user = { id: userId, identities: [{ provider: "discord" }] };
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user }, error: null });
     mocks.getUser.mockResolvedValue({ data: { user }, error: null });
-    const transaction = encodeAuthFlowTransaction({ flow: "link", nonce, provider: "discord", next: "/profile", userId, expiresAt: Date.now() + 300_000 });
+    const transaction = encodeAuthFlowTransaction({ flow: "link", nonce, provider: "discord", next: "/account", userId, expiresAt: Date.now() + 300_000 });
     const response = await linkCallback(requestWithCookies("/auth/link/callback?transaction=" + nonce + "&code=one-time", {
       [activeAuthFlowCookieName]: encodeActiveAuthFlow("link", nonce, Date.now() + 300_000),
       [authFlowCookieName("link")]: transaction,
     }));
-    expect(response.headers.get("location")).toContain("authStatus=linked");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/account?authStatus=linked&provider=discord#sign-in-methods");
     expect(response.headers.get("set-cookie")).not.toContain("jamcards-login-session=");
     expect(mocks.signOut).not.toHaveBeenCalled();
   });

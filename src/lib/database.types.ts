@@ -9,6 +9,12 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      account_profiles: {
+        Row: { owner_id: string; avatar_path: string | null; avatar_updated_at: string | null; created_at: string; updated_at: string };
+        Insert: { owner_id: string; avatar_path?: string | null; avatar_updated_at?: string | null; created_at?: string; updated_at?: string };
+        Update: { owner_id?: string; avatar_path?: string | null; avatar_updated_at?: string | null; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
       challenges: {
         Row: {
           id: string;
@@ -186,6 +192,9 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      get_my_account_profile: { Args: Record<string, never>; Returns: Json };
+      is_my_inactive_account_avatar_path: { Args: { p_name: string }; Returns: boolean };
+      set_my_account_avatar: { Args: { p_avatar_path: string | null }; Returns: Json };
       submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };
       get_public_jam_submissions: { Args: { p_slug: string; p_limit: number; p_offset: number }; Returns: Json };
       create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string }; Returns: Json };

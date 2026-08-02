@@ -19,6 +19,8 @@ import { JamFlipClock } from "@/components/JamFlipClock";
 import { JamParticipationControl } from "@/components/JamParticipationControl";
 import { JamverseListingControl } from "@/components/JamverseListingControl";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
+import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
+
 import { categoryLabels } from "@/data/cardCategories";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { getChallengeSlotCategories } from "@/lib/challenge";
@@ -471,11 +473,13 @@ export function JamCardsTable({
 
             {timeSlot?.card ? (
               <form className="schedule-form" action={setTimerStart}>
-                <label htmlFor="startsAt">Start date and time</label>
+                <label htmlFor="startsAt">Start date and time <RequiredMark /></label>
+                <RequiredFieldNote className="schedule-required-note" />
                 <input
                   id="startsAt"
                   name="startsAt"
                   type="datetime-local"
+                  required
                   value={scheduledStartInput}
                   disabled={isPending}
                   onChange={(event) => setScheduledStartInput(event.target.value)}

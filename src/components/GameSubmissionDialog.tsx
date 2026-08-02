@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitGame } from "@/app/game-actions";
+import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
+
 
 interface GameSubmissionDialogProps {
   challengeId: string;
@@ -98,7 +100,7 @@ export function GameSubmissionDialog({
         }
       }}
     >
-      <form className="game-submission-form" onSubmit={handleSubmit}>
+      <form className="game-submission-form" onSubmit={handleSubmit} noValidate>
         <header>
           <p className="stage-kicker">Add your game</p>
           <h2 id={`${id}-title`}>{jamTitle} is waiting for its game.</h2>
@@ -110,11 +112,13 @@ export function GameSubmissionDialog({
             {errors.form ?? "Check the highlighted fields."}
           </p>
         ) : null}
+        <RequiredFieldNote />
 
-        <SubmissionField label="Game title" error={errors.title}>
+        <SubmissionField label="Game title" required error={errors.title}>
           <input
             id={`${id}-game-title`}
             name="title"
+            required
             type="text"
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? `${id}-title-error` : undefined}
@@ -129,13 +133,14 @@ export function GameSubmissionDialog({
           />
         </SubmissionField>
 
-        <SubmissionField label="Game or project URL" error={errors.gameUrl} hint="A playable page, Itch.io page, or project page.">
+        <SubmissionField label="Game or project URL" required hintId={`${id}-game-url-help`} error={errors.gameUrl} hint="A playable page, Itch.io page, or project page.">
           <input
             id={`${id}-game-url`}
             name="gameUrl"
+            required
             type="url"
             aria-invalid={Boolean(errors.gameUrl)}
-            aria-describedby={errors.gameUrl ? `${id}-game-url-error` : undefined}
+            aria-describedby={`${id}-game-url-help${errors.gameUrl ? ` ${id}-game-url-error` : ""}`}
             inputMode="url"
             value={gameUrl}
             placeholder="https://"
@@ -165,10 +170,11 @@ export function GameSubmissionDialog({
           />
         </SubmissionField>
 
-        <SubmissionField label="Completion date" error={errors.completedOn}>
+        <SubmissionField label="Completion date" required error={errors.completedOn}>
           <input
             id={`${id}-completed-on`}
             name="completedOn"
+            required
             type="date"
             min={minimumCompletedOn || undefined}
             max={new Date().toISOString().slice(0, 10)}
@@ -183,10 +189,11 @@ export function GameSubmissionDialog({
           />
         </SubmissionField>
 
-        <SubmissionField label="Description" error={errors.description}>
+        <SubmissionField label="Description" required error={errors.description}>
           <textarea
             id={`${id}-description`}
             name="description"
+            required
             value={description}
             aria-invalid={Boolean(errors.description)}
             aria-describedby={errors.description ? `${id}-description-error` : undefined}
@@ -200,13 +207,13 @@ export function GameSubmissionDialog({
           />
         </SubmissionField>
 
-        <SubmissionField label="Thumbnail URL (optional)" error={errors.thumbnailUrl} hint="Uploads and automatic Itch.io artwork are coming later.">
+        <SubmissionField label="Thumbnail URL (optional)" error={errors.thumbnailUrl} hintId={`${id}-thumbnail-url-help`} hint="Uploads and automatic Itch.io artwork are coming later.">
           <input
             id={`${id}-thumbnail-url`}
             name="thumbnailUrl"
             type="url"
             aria-invalid={Boolean(errors.thumbnailUrl)}
-            aria-describedby={errors.thumbnailUrl ? `${id}-thumbnail-url-error` : undefined}
+            aria-describedby={`${id}-thumbnail-url-help${errors.thumbnailUrl ? ` ${id}-thumbnail-url-error` : ""}`}
             inputMode="url"
             value={thumbnailUrl}
             placeholder="https://"
@@ -235,18 +242,22 @@ function SubmissionField({
   label,
   error,
   hint,
+  hintId,
+  required = false,
   children,
 }: {
   label: string;
   error?: string;
   hint?: string;
+  hintId?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="submission-field">
-      <span>{label}</span>
+      <span>{label} {required ? <RequiredMark /> : null}</span>
       {children}
-      {hint ? <small>{hint}</small> : null}
+      {hint ? <small id={hintId}>{hint}</small> : null}
       {error ? <strong className="field-error" id={getErrorId(children)}>{error}</strong> : null}
     </label>
   );
@@ -258,5 +269,5 @@ function getErrorId(children: React.ReactNode) {
   }
 
   const describedBy = (children as React.ReactElement<{ "aria-describedby"?: string }>).props["aria-describedby"];
-  return describedBy;
+  return describedBy?.split(/\s+/).at(-1);
 }

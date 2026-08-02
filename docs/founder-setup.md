@@ -86,9 +86,10 @@ Follow [Google, GitHub, And Discord OAuth Setup](oauth-setup.md), then:
 
 1. Record the founder's existing Supabase User UID.
 2. Sign in to the existing founder account with its magic link.
-3. Open `/profile` within 15 minutes and connect each provider.
+3. Open `/account#sign-in-methods` within 15 minutes and connect each provider.
 4. Confirm the account retains the original Supabase User UID and all owned work.
 5. Keep magic-link email available as a recovery method.
+6. Optionally set a private account avatar on `/account`; this changes signed-in account chrome only, not `/creator/jesse`.
 
 Do not create a fresh OAuth account for the founder or merge accounts based only on a user-entered email address.
 

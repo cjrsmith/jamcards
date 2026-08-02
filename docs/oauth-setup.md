@@ -40,7 +40,7 @@ The provider-console callback is different: Google, GitHub, and Discord redirect
 
 ### Manual Identity Linking
 
-Open **Supabase Dashboard -> Authentication -> Sign In / Providers**. Under **User Signups**, enable **Allow manual linking**, then save the changes. This is separate from enabling Google, GitHub, or Discord. JamCards requires it for the provider connection controls on `/profile`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
+Open **Supabase Dashboard -> Authentication -> Sign In / Providers**. Under **User Signups**, enable **Allow manual linking**, then save the changes. This is separate from enabling Google, GitHub, or Discord. JamCards requires it for the provider connection controls on `/account#sign-in-methods`. JamCards intentionally does not offer disconnect controls yet because removing login methods requires lockout prevention and a separate recovery design.
 
 ## 3. Configure Google
 
@@ -119,14 +119,14 @@ Send a real test magic link after every template, Site URL, redirect, or SMTP ch
 For Jesse and every existing magic-link user:
 
 1. Sign in with the established magic-link email.
-2. Open `/profile` within 15 minutes of signing in.
+2. Open `/account#sign-in-methods` within 15 minutes of signing in.
 3. Under **Ways you can sign in**, select **Connect Google**, **Connect GitHub**, or **Connect Discord**.
 4. Complete provider consent in the same browser.
 5. Confirm the provider shows **Connected**.
 6. Sign out and sign in with the connected provider.
 7. Verify the Supabase UUID, creator profile, Jams, Games, attempts, and Shelf are unchanged.
 
-If an identity already belongs to a different Supabase user, linking fails. Supabase may automatically link OAuth identities that return the same verified email, but JamCards does not perform custom email-based account merges. Existing and founder accounts should still use authenticated Profile linking, especially when provider emails differ.
+If an identity already belongs to a different Supabase user, linking fails. Supabase may automatically link OAuth identities that return the same verified email, but JamCards does not perform custom email-based account merges. Existing and founder accounts should still use authenticated Account linking, especially when provider emails differ.
 
 ### Troubleshoot Connection Buttons
 
@@ -136,7 +136,7 @@ If a Connect button returns immediately without opening the provider:
 
 - **Account connections are not enabled yet:** enable **Allow manual linking** in the active Supabase project.
 - **Provider connection is not configured:** confirm that provider is enabled in the same project referenced by `NEXT_PUBLIC_SUPABASE_URL`.
-- **Your session expired:** sign out, sign in again, and retry from `/profile` within 15 minutes.
+- **Your session expired:** sign out, sign in again, and retry from `/account#sign-in-methods` within 15 minutes.
 - **Too many connection attempts:** wait briefly before retrying.
 
 ## 9. Verify New Sign-In

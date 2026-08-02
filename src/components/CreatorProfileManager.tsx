@@ -6,6 +6,7 @@ import {
   saveCreatorProfile,
   setCreatorProfilePublished,
 } from "@/app/creator-actions";
+import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import type { CreatorProfile, CreatorProfileErrors } from "@/lib/creatorProfile";
 
 export function CreatorProfileManager({ initialProfile }: { initialProfile: CreatorProfile | null }) {
@@ -70,15 +71,17 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
         </header>
 
         {errors.form ? <p className="form-error-summary" role="alert">{errors.form}</p> : null}
+        <RequiredFieldNote />
 
         <label className="submission-field" htmlFor="creator-display-name">
-          <span>Display name</span>
+          <span>Display name <RequiredMark /></span>
           <input
             id="creator-display-name"
             value={displayName}
             maxLength={60}
             aria-invalid={Boolean(errors.displayName)}
-            aria-describedby={errors.displayName ? "creator-display-name-error" : "creator-display-name-help"}
+            aria-describedby={`creator-display-name-help${errors.displayName ? " creator-display-name-error" : ""}`}
+            required
             disabled={isPending}
             onChange={(event) => setDisplayName(event.target.value)}
           />
@@ -87,7 +90,7 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
         </label>
 
         <label className="submission-field" htmlFor="creator-handle">
-          <span>Handle</span>
+          <span>Handle <RequiredMark /></span>
           <span className="creator-handle-input">
             <small>/creator/</small>
             <input
@@ -98,7 +101,8 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
               autoCorrect="off"
               spellCheck={false}
               aria-invalid={Boolean(errors.handle)}
-              aria-describedby={errors.handle ? "creator-handle-error" : "creator-handle-help"}
+              aria-describedby={`creator-handle-help${errors.handle ? " creator-handle-error" : ""}`}
+              required
               disabled={isPending || Boolean(profile?.handleLocked)}
               onChange={(event) => setHandle(event.target.value)}
             />
@@ -119,7 +123,7 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
             value={bio}
             maxLength={280}
             aria-invalid={Boolean(errors.bio)}
-            aria-describedby={errors.bio ? "creator-bio-error" : "creator-bio-help"}
+            aria-describedby={`creator-bio-help${errors.bio ? " creator-bio-error" : ""}`}
             disabled={isPending}
             onChange={(event) => setBio(event.target.value)}
           />

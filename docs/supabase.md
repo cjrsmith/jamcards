@@ -59,7 +59,8 @@ Current migrations provide:
 - bounded public Jamverse directory and timer-boundary projections;
 - explicitly published creator profiles with tombstoned public handles;
 - public creator Shelves projected only from effective Jamverse listings;
-- private one-per-user Jam attempts with database-authoritative Join and Leave rules.
+- private one-per-user Jam attempts with database-authoritative Join and Leave rules;
+- private owner-scoped account avatars stored as static WebP files.
 
 The card library and Recipe presentation remain version-controlled TypeScript, mirrored by private database catalogs for integrity validation. Dealt slots and discard history stay in validated JSON. Narrow mutation RPCs will still be required before untrusted competitive play, because authenticated owners can currently call their own row policies directly.
 
@@ -82,6 +83,16 @@ The first submission slice is manual and create-only. It does not fetch submitte
 Starting or scheduling a Jam uses an authenticated atomic RPC that commits the immutable Jam and optionally creates its Jamverse publication record. Existing finalised Jams are not backfilled. Owners can list or unlist their finalised Jams through a separate authenticated RPC; moderation state remains independent of owner consent.
 
 The anonymous directory is read through bounded security-definer RPCs rather than table access. Lifecycle is derived from database time: scheduled Jams are upcoming, started timed or untimed Jams are active, elapsed timed Jams without a Game are expired, and listed Jams with a submitted Game are completed. The public page RPC returns directory entries and boundary metadata from one database statement, so filtered pages, including empty results, refresh consistently when Jams enter or leave a lifecycle state. Card sanitization reconstructs an allowlisted public slot shape and treats malformed or legacy non-canonical slots as concealed.
+
+## Account Identity And Avatars
+
+`/account` owns private sign-in identity and account chrome; `/profile` owns the separately published creator identity. A saved creator display name may label the private header even while unpublished, followed by validated linked-provider metadata and then an email/fallback label. This metadata is presentation only and never authorizes access.
+
+Migration `0019_add_account_avatars.sql` creates the RPC-only `account_profiles` pointer and private `account-avatars` bucket. The bucket accepts only WebP objects up to 2 MB and bounds every account to `<auth.uid()>/avatar-a.webp` and `<auth.uid()>/avatar-b.webp`. Authenticated users may read both of their slots, but a hardened security-definer policy helper permits insert or update only for the slot that is not the current profile pointer; there is no authenticated delete policy. Storage upsert therefore continues to work for an existing inactive object without permitting direct overwrite of the active avatar. After a completed upload, the avatar RPC verifies the object and switches the pointer. The profile pointer reflects the last completed action.
+
+Normal avatar changes and removal retain both private objects for bounded reuse. Removal clears only the database pointer, so an already issued signed URL can remain usable for its one-hour lifetime. Account deletion must use a privileged Storage operation to remove both exact avatar slots before deleting the Auth user; the normal authenticated account UI cannot perform that cleanup. Direct account-profile table access remains revoked.
+
+Custom account avatars are private signed-in chrome, not public creator media. Provider avatar metadata is rendered only after strict HTTPS host validation, and the CSP names the Google, GitHub, Discord, and active Supabase project image origins rather than allowing arbitrary HTTPS images.
 
 ## Creator Profiles
 

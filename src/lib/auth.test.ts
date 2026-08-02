@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   encodeActiveAuthFlow, encodeAuthFlowTransaction, getSiteUrl, identityLinkStartStatus, isRecentSignIn, oauthErrorStatus, parseActiveAuthFlow, parseAuthFlowTransaction,
-  parseOAuthProvider, profileAuthStatusMessage, signInStatusMessage,
+  parseOAuthProvider, accountAuthStatusMessage, signInStatusMessage,
   type AuthFlowTransaction,
 } from "@/lib/auth";
 
@@ -66,7 +66,7 @@ describe("authentication status", () => {
     expect(identityLinkStartStatus("manual_linking_disabled", false)).toBe("link-not-enabled");
     expect(identityLinkStartStatus("provider_disabled", false)).toBe("link-provider-unavailable");
     expect(identityLinkStartStatus("session_expired", false)).toBe("link-session-expired");
-    expect(profileAuthStatusMessage("link-not-enabled", "github")).toBe("Account connections are not enabled yet.");
+    expect(accountAuthStatusMessage("link-not-enabled", "github")).toBe("Account connections are not enabled yet.");
   });
 
   it("distinguishes provider cancellation from provider failure", () => {
@@ -76,8 +76,8 @@ describe("authentication status", () => {
 
   it("does not reflect arbitrary query-string messages", () => {
     expect(signInStatusMessage("Click this malicious link")).toBeNull();
-    expect(profileAuthStatusMessage("linked", "google")).toContain("Google");
-    expect(profileAuthStatusMessage("linked", "discord")).toContain("Discord");
+    expect(accountAuthStatusMessage("linked", "google")).toContain("Google");
+    expect(accountAuthStatusMessage("linked", "discord")).toContain("Discord");
   });
 
   it("requires a recent sign-in before linking", () => {

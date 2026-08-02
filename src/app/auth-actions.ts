@@ -56,14 +56,14 @@ export async function startOAuthSignIn(formData: FormData) {
 
 export async function startIdentityLink(formData: FormData) {
   const provider = parseOAuthProvider(formData.get("provider"));
-  if (!provider) redirect(profileAuthUrl("link-invalid"));
+  if (!provider) redirect(accountAuthUrl("link-invalid"));
   const cookieStore = await cookies();
-  if (parseActiveAuthFlow(cookieStore.get(activeAuthFlowCookieName)?.value)) redirect(profileAuthUrl("auth-in-progress", provider));
+  if (parseActiveAuthFlow(cookieStore.get(activeAuthFlowCookieName)?.value)) redirect(accountAuthUrl("auth-in-progress", provider));
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) redirect(signInUrl("sign-in-required", "/profile"));
-  if (user.identities?.some((identity) => identity.provider === provider)) redirect(profileAuthUrl("already-linked", provider));
-  if (!isRecentSignIn(user.last_sign_in_at)) redirect(profileAuthUrl("reauth-required", provider));
+  if (userError || !user) redirect(signInUrl("sign-in-required", "/account"));
+  if (user.identities?.some((identity) => identity.provider === provider)) redirect(accountAuthUrl("already-linked", provider));
+  if (!isRecentSignIn(user.last_sign_in_at)) redirect(accountAuthUrl("reauth-required", provider));
   const nonce = randomBytes(32).toString("hex");
   const { data, error } = await supabase.auth.linkIdentity({
     provider,
@@ -79,10 +79,10 @@ export async function startIdentityLink(formData: FormData) {
       provider, code: error?.code ?? "missing_authorization_url", status: error?.status,
       errorType: error?.name, hasRedirectUrl: Boolean(data.url), userId: user.id,
     });
-    redirect(profileAuthUrl(status, provider));
+    redirect(accountAuthUrl(status, provider));
   }
   cookieStore.set(authFlowCookieName("link"), encodeAuthFlowTransaction({
-    flow: "link", nonce, provider, next: "/profile", userId: user.id, expiresAt: Date.now() + 5 * 60_000,
+    flow: "link", nonce, provider, next: "/account", userId: user.id, expiresAt: Date.now() + 5 * 60_000,
   }), flowCookieOptions("link"));
   cookieStore.set(activeAuthFlowCookieName, encodeActiveAuthFlow("link", nonce, Date.now() + 5 * 60_000), activeFlowCookieOptions(5 * 60));
   redirect(data.url);
@@ -97,7 +97,7 @@ export async function signOut() {
 }
 
 function signInUrl(status: string, next: string) { return "/sign-in?status=" + status + "&next=" + encodeURIComponent(next); }
-function profileAuthUrl(status: string, provider?: string) { return "/profile?authStatus=" + status + (provider ? "&provider=" + provider : "") + "#sign-in-methods"; }
+function accountAuthUrl(status: string, provider?: string) { return "/account?authStatus=" + status + (provider ? "&provider=" + provider : "") + "#sign-in-methods"; }
 function activeFlowCookieOptions(maxAge: number) { return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge }; }
 function flowCookieOptions(flow: "oauth" | "link") {
   return { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: authFlowCookiePath(flow), maxAge: 5 * 60 };
