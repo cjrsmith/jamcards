@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { startIdentityLink } from "@/app/auth-actions";
+import { PendingFormOverlay } from "@/components/PendingFormOverlay";
 import { oauthProviders, type OAuthProvider } from "@/lib/auth";
 
 export function AccountConnections({ email, linkedProviders, message }: { email: string | null; linkedProviders: OAuthProvider[]; message: string | null }) {
@@ -33,6 +34,7 @@ export function AccountConnections({ email, linkedProviders, message }: { email:
                 <form action={startIdentityLink}>
                   <input type="hidden" name="provider" value={provider.id} />
                   <ConnectButton label={provider.label} />
+                  <PendingFormOverlay label={`Connecting ${provider.label}...`} />
                 </form>
               )}
             </div>

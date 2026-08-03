@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { joinJam, leaveJam } from "@/app/attempt-actions";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";

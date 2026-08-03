@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAttemptGame } from "@/app/attempt-game-actions";
+import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
 import { useLocalCalendarDate } from "@/hooks/useLocalCalendarDate";
@@ -18,6 +19,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const errorRef = useRef<HTMLDivElement>(null);
   const previousLocalToday = useRef("");
   const router = useRouter();
+  const { hideLoading, showLoading } = useNavigationLoading();
   useEffect(() => {
     if (!localToday) return;
     setValues((current) => ({ ...current, completedOn: advanceCompletionDateDefault(current.completedOn, previousLocalToday.current, localToday) }));
@@ -26,15 +28,24 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   function field(name: AttemptGameField, value: string) { setValues((current) => ({ ...current, [name]: value })); }
   function submit() {
     if (!window.confirm("Save this Game privately? Its details cannot be edited in this version.")) return;
+    showLoading("Saving your game...");
     startTransition(async () => {
+      let navigating = false;
+
       try {
         const result = await createAttemptGame({ jamSlug, minimumCompletedOn, ...values, localToday: localCalendarDate() });
         setErrors(result.errors);
-        if (result.ok) router.push("/shelf#attempts");
-        else window.requestAnimationFrame(() => errorRef.current?.focus());
+        if (result.ok) {
+          navigating = true;
+          router.push("/shelf#attempts");
+        } else {
+          window.requestAnimationFrame(() => errorRef.current?.focus());
+        }
       } catch {
         setErrors({ form: "The Game could not be saved. Please try again." });
         window.requestAnimationFrame(() => errorRef.current?.focus());
+      } finally {
+        if (!navigating) hideLoading();
       }
     });
   }

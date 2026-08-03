@@ -30,6 +30,10 @@ body {
   min-height: 100%;
 }
 
+.app-shell {
+  min-height: 100vh;
+}
+
 body {
   background:
     radial-gradient(circle at 50% 45%, rgba(71, 191, 113, 0.34), transparent 38rem),
@@ -464,6 +468,54 @@ button,
   font-size: clamp(1.4rem, 2.4vw, 2rem);
   position: relative;
   z-index: 1;
+}
+
+.loading-overlay {
+  align-items: center;
+  background: rgba(4, 16, 10, 0.82);
+  backdrop-filter: blur(4px);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  min-height: 100dvh;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  position: fixed;
+  touch-action: none;
+  z-index: 1000;
+}
+
+.loading-card-stage {
+  width: clamp(9rem, 24vw, 12.5rem);
+}
+
+.loading-card {
+  --card-color: var(--accent);
+  animation: loading-card-spin 2.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  will-change: transform;
+}
+
+.loading-card-front {
+  align-content: center;
+  border-radius: calc(0.8rem - 2px);
+  grid-template-rows: auto;
+  overflow: hidden;
+}
+
+.loading-card-front .card-title-panel {
+  font-size: clamp(1.25rem, 4vw, 1.7rem);
+}
+
+@keyframes loading-card-spin {
+  0%,
+  14% {
+    transform: rotate(-2deg);
+  }
+
+  68%,
+  100% {
+    transform: rotate(358deg);
+  }
 }
 
 .empty-card-slot {
@@ -2069,6 +2121,10 @@ button,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .loading-card {
+    animation: none;
   }
 }
 

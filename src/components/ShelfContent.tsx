@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { AttemptGameControl } from "@/components/AttemptGameControl";
 import { CompactJamFan } from "@/components/CompactJamFan";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";

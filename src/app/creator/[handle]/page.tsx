@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { CompactJamFan } from "@/components/CompactJamFan";

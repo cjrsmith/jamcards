@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { CompactJamFan } from "@/components/CompactJamFan";
 import type { JamverseState } from "@/lib/jamverse";
 import type { ChallengeCardSlot } from "@/types";

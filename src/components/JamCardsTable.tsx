@@ -18,6 +18,8 @@ import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { JamFlipClock } from "@/components/JamFlipClock";
 import { JamParticipationControl } from "@/components/JamParticipationControl";
 import { JamverseListingControl } from "@/components/JamverseListingControl";
+import { LoadingLink } from "@/components/LoadingLink";
+import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 
@@ -100,6 +102,7 @@ export function JamCardsTable({
   const [isPending, startTransition] = useTransition();
   const revealRefreshAttempts = useRef<Record<string, number>>({});
   const router = useRouter();
+  const { hideLoading, showLoading } = useNavigationLoading();
 
   useEffect(() => {
     const serverStart = new Date(initialNow).getTime();
@@ -227,8 +230,16 @@ export function JamCardsTable({
     mutation: () => Promise<JamMutationResult>,
     clearSelection = true,
     onSuccess?: (result: Extract<JamMutationResult, { ok: true }>) => void,
+    pendingLabel?: string,
+    keepLoadingOnSuccess = false,
   ) {
+    if (pendingLabel) {
+      showLoading(pendingLabel);
+    }
+
     startTransition(async () => {
+      let succeeded = false;
+
       try {
         const result = await mutation();
 
@@ -248,11 +259,16 @@ export function JamCardsTable({
           }
 
           onSuccess?.(result);
+          succeeded = true;
         }
 
         setStatusMessage(result.message);
       } catch {
         setStatusMessage("The Jam could not be updated. Please try again.");
+      } finally {
+        if (pendingLabel && (!succeeded || !keepLoadingOnSuccess)) {
+          hideLoading();
+        }
       }
     });
   }
@@ -283,6 +299,7 @@ export function JamCardsTable({
       () => window.requestAnimationFrame(() => {
         document.getElementById(`card-trigger-${position}`)?.focus();
       }),
+      "Dealing...",
     );
   }
 
@@ -300,6 +317,8 @@ export function JamCardsTable({
         () => finaliseCurrentChallenge(jamVersion, publishToJamverse),
         true,
         (result) => router.push(`/jam/${result.slug}`),
+        verb === "Schedule" ? "Scheduling..." : "Starting...",
+        true,
       );
     }
   }
@@ -365,17 +384,16 @@ export function JamCardsTable({
                       document.getElementById("jam-title")?.focus();
                     });
                   },
+                  "Dealing...",
                 )
               }
             />
           ) : (
-            <a className="primary-action" href="/concoct">
+            <LoadingLink className="primary-action" href="/concoct">
               Concoct a Jam
-            </a>
+            </LoadingLink>
           )}
         </section>
-
-
         <p className="jam-message" role="status" aria-live="polite">
           {isPending ? "Dealing Jam..." : statusMessage}
         </p>
@@ -588,14 +606,14 @@ export function JamCardsTable({
             </button>
           ) : null}
           {view === "home" && challengeStatus === "current" ? (
-            <a className="text-action" href="/concoct">
+            <LoadingLink className="text-action" href="/concoct">
               Continue in Concoct
-            </a>
+            </LoadingLink>
           ) : null}
           {view === "home" && challengeStatus === "finalised" && publicSlug ? (
-            <a className="text-action" href={`/jam/${publicSlug}`}>
+            <LoadingLink className="text-action" href={`/jam/${publicSlug}`}>
               View Jam
-            </a>
+            </LoadingLink>
           ) : null}
         </div>
       </section>

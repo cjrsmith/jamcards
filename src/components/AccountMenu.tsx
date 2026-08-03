@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/auth-actions";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { PendingFormOverlay } from "@/components/PendingFormOverlay";
 
 export function AccountMenu({ displayName, initials, avatarCandidates }: { displayName: string; initials: string; avatarCandidates: string[] }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +43,7 @@ export function AccountMenu({ displayName, initials, avatarCandidates }: { displ
       <nav className="account-menu-panel" id={panelId} aria-label="Account navigation" hidden={!open}>
         <Link href="/profile" onClick={() => setOpen(false)}>Profile</Link>
         <Link href="/account" onClick={() => setOpen(false)}>Account</Link>
-        <form action={signOut}><button type="submit">Sign out</button></form>
+        <form action={signOut}><button type="submit">Sign out</button><PendingFormOverlay label="Signing out..." /></form>
       </nav>
     </div>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { AccountMenu } from "@/components/AccountMenu";
 import { ACCOUNT_AVATAR_BUCKET, accountInitials, getProviderAvatarCandidates, parseAccountAvatarProfile, resolveAccountDisplayName, versionAccountAvatarUrl } from "@/lib/accountIdentity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";

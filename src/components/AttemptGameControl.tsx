@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useState, useTransition } from "react";
 import { setAttemptGamePublished } from "@/app/attempt-game-actions";
 import type { AttemptGameSummary } from "@/lib/jamAttempts";

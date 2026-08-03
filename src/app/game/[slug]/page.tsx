@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { notFound } from "next/navigation";
 import { GameThumbnail } from "@/components/GameThumbnail";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";

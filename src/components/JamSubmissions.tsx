@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { jamSubmissionPageHref, maxSubmissionPage, type PublicJamSubmissionsPage } from "@/lib/jamSubmissions";
 
 export function JamSubmissions({ slug, page, data }: { slug: string; page: number; data: PublicJamSubmissionsPage }) {

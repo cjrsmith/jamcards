@@ -3,8 +3,11 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitGame } from "@/app/game-actions";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
+import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
+import { useDocumentScrollLock } from "@/hooks/useDocumentScrollLock";
 import { useLocalCalendarDate } from "@/hooks/useLocalCalendarDate";
 
 
@@ -35,8 +38,11 @@ export function GameSubmissionDialog({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isPending, startTransition] = useTransition();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [, startTransition] = useTransition();
   const router = useRouter();
+  const { showLoading } = useNavigationLoading();
+  useDocumentScrollLock(isSubmitting);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -53,7 +59,7 @@ export function GameSubmissionDialog({
   }, [localToday, open]);
 
   function closeDialog() {
-    if (!isPending) {
+    if (!isSubmitting) {
       dialogRef.current?.close();
       onClose();
     }
@@ -62,8 +68,11 @@ export function GameSubmissionDialog({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors({});
+    setIsSubmitting(true);
 
     startTransition(async () => {
+      let navigating = false;
+
       try {
         const result = await submitGame({
           challengeId,
@@ -83,10 +92,16 @@ export function GameSubmissionDialog({
         }
 
         dialogRef.current?.close();
+        navigating = true;
+        showLoading("Adding your game...");
         router.push(`/game/${result.gameSlug}`);
       } catch {
         setErrors({ form: "The game could not be added. Please try again." });
         window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
+      } finally {
+        if (!navigating) {
+          setIsSubmitting(false);
+        }
       }
     });
   }
@@ -107,7 +122,7 @@ export function GameSubmissionDialog({
         }
       }}
     >
-      <form className="game-submission-form" onSubmit={handleSubmit} noValidate>
+      <form className="game-submission-form" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} inert={isSubmitting}>
         <header>
           <p className="stage-kicker">Add your game</p>
           <h2 id={`${id}-title`}>{jamTitle} is waiting for its game.</h2>
@@ -132,7 +147,7 @@ export function GameSubmissionDialog({
             value={title}
             maxLength={120}
             autoFocus
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setTitle(event.target.value);
               setErrors((current) => ({ ...current, title: "" }));
@@ -151,7 +166,7 @@ export function GameSubmissionDialog({
             inputMode="url"
             value={gameUrl}
             placeholder="https://"
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setGameUrl(event.target.value);
               setErrors((current) => ({ ...current, gameUrl: "" }));
@@ -169,7 +184,7 @@ export function GameSubmissionDialog({
             inputMode="url"
             value={sourceUrl}
             placeholder="https://github.com/..."
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setSourceUrl(event.target.value);
               setErrors((current) => ({ ...current, sourceUrl: "" }));
@@ -188,7 +203,7 @@ export function GameSubmissionDialog({
             aria-invalid={Boolean(errors.completedOn)}
             aria-describedby={errors.completedOn ? `${id}-completed-on-error` : undefined}
             value={completedOn}
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setCompletedOn(event.target.value);
               setErrors((current) => ({ ...current, completedOn: "" }));
@@ -206,7 +221,7 @@ export function GameSubmissionDialog({
             aria-describedby={errors.description ? `${id}-description-error` : undefined}
             maxLength={4000}
             rows={5}
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setDescription(event.target.value);
               setErrors((current) => ({ ...current, description: "" }));
@@ -224,7 +239,7 @@ export function GameSubmissionDialog({
             inputMode="url"
             value={thumbnailUrl}
             placeholder="https://"
-            disabled={isPending}
+            disabled={isSubmitting}
             onChange={(event) => {
               setThumbnailUrl(event.target.value);
               setErrors((current) => ({ ...current, thumbnailUrl: "" }));
@@ -233,14 +248,15 @@ export function GameSubmissionDialog({
         </SubmissionField>
 
         <div className="dialog-actions">
-          <button className="text-action" type="button" disabled={isPending} onClick={closeDialog}>
+          <button className="text-action" type="button" disabled={isSubmitting} onClick={closeDialog}>
             Not now
           </button>
-          <button className="primary-action" type="submit" disabled={isPending}>
-            {isPending ? "Adding..." : "Add game"}
+          <button className="primary-action" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Adding..." : "Add game"}
           </button>
         </div>
       </form>
+      {isSubmitting ? <LoadingOverlay label="Adding your game..." /> : null}
     </dialog>
   );
 }

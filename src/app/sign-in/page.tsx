@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { signIn, signOut, startOAuthSignIn } from "@/app/auth-actions";
 import { oauthProviders, signInStatusMessage } from "@/lib/auth";
+import { PendingFormOverlay } from "@/components/PendingFormOverlay";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { safeReturnPath } from "@/lib/jamAttempts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -54,6 +55,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               <button className="secondary-action" type="submit">
                 Sign out
               </button>
+              <PendingFormOverlay label="Signing out..." />
             </form>
           </div>
         ) : (
@@ -65,6 +67,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                   <input type="hidden" name="provider" value={provider.id} />
                   <input type="hidden" name="next" value={next} />
                   <button className="provider-action" type="submit"><span className="provider-mark" aria-hidden="true">{provider.mark}</span>Continue with {provider.label}</button>
+                  <PendingFormOverlay label={`Connecting to ${provider.label}...`} />
                 </form>
               ))}
             </div>
@@ -77,6 +80,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               <button className="primary-action" type="submit">
                 Send sign-in link
               </button>
+              <PendingFormOverlay label="Sending your link..." />
             </form>
             <p className="owner-note auth-linking-note">Already have a JamCards account? Use its magic-link email first, then connect another provider from Account.</p>
           </div>

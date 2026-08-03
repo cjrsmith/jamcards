@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
+import { PendingFormOverlay } from "@/components/PendingFormOverlay";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { JamverseEntry, type JamverseEntryData } from "@/components/JamverseEntry";
 import { recipes, getRecipeById } from "@/data/recipes";
@@ -110,6 +111,7 @@ export default async function JamversePage({ searchParams }: JamversePageProps) 
               ))}
             </select>
             <button className="secondary-action" type="submit">Apply</button>
+            <PendingFormOverlay label="Filtering Jams..." />
           </form>
         </div>
 

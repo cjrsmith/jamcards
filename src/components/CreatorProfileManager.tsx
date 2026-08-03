@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useState, useTransition } from "react";
 import {
   saveCreatorProfile,
