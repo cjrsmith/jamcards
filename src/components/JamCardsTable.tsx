@@ -13,6 +13,7 @@ import {
   saveChallengeTimer,
 } from "@/app/challenge-actions";
 import { CategoryDeck } from "@/components/CategoryDeck";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import { ConcoctSetup } from "@/components/ConcoctSetup";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { JamFlipClock } from "@/components/JamFlipClock";
@@ -102,6 +103,7 @@ export function JamCardsTable({
   const [isPending, startTransition] = useTransition();
   const revealRefreshAttempts = useRef<Record<string, number>>({});
   const router = useRouter();
+  const confirmAction = useConfirmationDialog();
   const { hideLoading, showLoading } = useNavigationLoading();
 
   useEffect(() => {
@@ -303,24 +305,30 @@ export function JamCardsTable({
     );
   }
 
-  function lockInJam() {
+  async function lockInJam() {
     const verb = challengeTimer && new Date(challengeTimer.startsAt) > new Date()
       ? "Schedule"
       : "Start";
     const directoryNotice = publishToJamverse
       ? " It and any game you publish for it will be discoverable in Jamverse."
       : " It will remain available by direct link only.";
-    const action = `${verb} this Jam? Its cards cannot be changed afterward.${directoryNotice}`;
-
-    if (window.confirm(action)) {
-      performMutation(
-        () => finaliseCurrentChallenge(jamVersion, publishToJamverse),
-        true,
-        (result) => router.push(`/jam/${result.slug}`),
-        verb === "Schedule" ? "Scheduling..." : "Starting...",
-        true,
-      );
+    const confirmed = await confirmAction({
+      title: `${verb} this Jam?`,
+      message: `Its cards cannot be changed afterward.${directoryNotice}`,
+      confirmLabel: `${verb} Jam`,
+      variant: "destructive",
+    });
+    if (!confirmed) {
+      return;
     }
+
+    performMutation(
+      () => finaliseCurrentChallenge(jamVersion, publishToJamverse),
+      true,
+      (result) => router.push(`/jam/${result.slug}`),
+      verb === "Schedule" ? "Scheduling..." : "Starting...",
+      true,
+    );
   }
 
   async function copyJam() {

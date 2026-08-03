@@ -3,12 +3,14 @@
 import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useState, useTransition } from "react";
 import { setAttemptGamePublished } from "@/app/attempt-game-actions";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import type { AttemptGameSummary } from "@/lib/jamAttempts";
 
 export function AttemptGameControl({ jamSlug, canSubmit, outcome }: { jamSlug: string; canSubmit: boolean; outcome: AttemptGameSummary | null }) {
   const [publicationIntent, setPublicationIntent] = useState(outcome?.publicationIntent ?? false);
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
+  const confirmAction = useConfirmationDialog();
   const isPublished = publicationIntent && outcome?.moderationStatus === "visible";
   useEffect(() => setPublicationIntent(outcome?.publicationIntent ?? false), [outcome]);
   if (!outcome) {
@@ -16,8 +18,17 @@ export function AttemptGameControl({ jamSlug, canSubmit, outcome }: { jamSlug: s
       ? <Link className="primary-action" href={`/attempt-game/${jamSlug}`}>Add Game</Link>
       : <small>Game submission unlocks when this attempt is eligible.</small>;
   }
-  function changePublication(next: boolean) {
-    if (!window.confirm(next ? "Publish this Game to your public Shelf?" : "Unpublish this Game and keep it private?")) return;
+  async function changePublication(next: boolean) {
+    const confirmed = await confirmAction({
+      title: next ? "Publish this Game?" : "Unpublish this Game?",
+      message: next
+        ? "It will appear on your public Shelf."
+        : "It will be removed from your public Shelf and kept private.",
+      confirmLabel: next ? "Publish Game" : "Unpublish Game",
+      variant: next ? "default" : "destructive",
+    });
+    if (!confirmed) return;
+
     startTransition(async () => {
       try {
         const result = await setAttemptGamePublished(jamSlug, next);

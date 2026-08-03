@@ -4,6 +4,7 @@ import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { joinJam, leaveJam } from "@/app/attempt-actions";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import type { ParticipationContext } from "@/lib/jamAttempts";
 
 export function JamParticipationControl({ slug, initialContext }: { slug: string; initialContext: ParticipationContext }) {
@@ -12,6 +13,7 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
   const [isPending, startTransition] = useTransition();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const confirmAction = useConfirmationDialog();
 
   useEffect(() => {
     const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -23,8 +25,14 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
     if (actionWillDisappear) window.requestAnimationFrame(() => headingRef.current?.focus());
   }, [initialContext]);
 
-  function join() {
-    if (!window.confirm("Join this Jam with its fixed cards and shared deadline?")) return;
+  async function join() {
+    const confirmed = await confirmAction({
+      title: "Join this Jam?",
+      message: "You will join with its fixed cards and shared deadline.",
+      confirmLabel: "Join Jam",
+    });
+    if (!confirmed) return;
+
     startTransition(async () => {
       const result = await joinJam(slug);
       setMessage(result.message);
@@ -32,8 +40,15 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
     });
   }
 
-  function leave() {
-    if (!window.confirm("Leave this attempt? You will not be able to join it again.")) return;
+  async function leave() {
+    const confirmed = await confirmAction({
+      title: "Leave this attempt?",
+      message: "You will not be able to join it again.",
+      confirmLabel: "Leave attempt",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+
     startTransition(async () => {
       const result = await leaveJam(slug);
       setMessage(result.message);

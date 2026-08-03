@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Protest_Strike } from "next/font/google";
+import { ConfirmationDialogProvider } from "@/components/ConfirmationDialogProvider";
 import { NavigationLoadingProvider } from "@/components/NavigationLoadingProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -24,10 +25,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={protestStrike.variable}>
       <body>
-        <NavigationLoadingProvider>
-          <SiteHeader />
-          {children}
-        </NavigationLoadingProvider>
+        <ConfirmationDialogProvider>
+          <NavigationLoadingProvider>
+            <SiteHeader />
+            {children}
+          </NavigationLoadingProvider>
+        </ConfirmationDialogProvider>
       </body>
     </html>
   );

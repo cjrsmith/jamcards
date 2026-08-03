@@ -6,6 +6,7 @@ import {
   saveCreatorProfile,
   setCreatorProfilePublished,
 } from "@/app/creator-actions";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import type { CreatorProfile, CreatorProfileErrors } from "@/lib/creatorProfile";
 
@@ -17,6 +18,7 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
   const [errors, setErrors] = useState<CreatorProfileErrors>({});
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
+  const confirmAction = useConfirmationDialog();
   const publicationIntent = Boolean(profile?.publishedAt && !profile.unpublishedAt);
   const blocked = profile?.moderationStatus === "blocked";
   const effectivelyPublished = publicationIntent && !blocked;
@@ -41,10 +43,13 @@ export function CreatorProfileManager({ initialProfile }: { initialProfile: Crea
     });
   }
 
-  function changePublication(nextPublished: boolean) {
-    if (!nextPublished && !window.confirm(
-      "Unpublish your creator profile? Your profile and public Shelf will disappear, but listed Jams and direct links will remain public.",
-    )) {
+  async function changePublication(nextPublished: boolean) {
+    if (!nextPublished && !await confirmAction({
+      title: "Unpublish your profile?",
+      message: "Your profile and public Shelf will disappear, but listed Jams and direct links will remain public.",
+      confirmLabel: "Unpublish profile",
+      variant: "destructive",
+    })) {
       return;
     }
 

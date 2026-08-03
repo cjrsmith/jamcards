@@ -4,6 +4,7 @@ import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAttemptGame } from "@/app/attempt-game-actions";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
@@ -19,6 +20,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const errorRef = useRef<HTMLDivElement>(null);
   const previousLocalToday = useRef("");
   const router = useRouter();
+  const confirmAction = useConfirmationDialog();
   const { hideLoading, showLoading } = useNavigationLoading();
   useEffect(() => {
     if (!localToday) return;
@@ -26,8 +28,14 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
     previousLocalToday.current = localToday;
   }, [localToday]);
   function field(name: AttemptGameField, value: string) { setValues((current) => ({ ...current, [name]: value })); }
-  function submit() {
-    if (!window.confirm("Save this Game privately? Its details cannot be edited in this version.")) return;
+  async function submit() {
+    const confirmed = await confirmAction({
+      title: "Save this Game privately?",
+      message: "Its details cannot be edited in this version.",
+      confirmLabel: "Save privately",
+    });
+    if (!confirmed) return;
+
     showLoading("Saving your game...");
     startTransition(async () => {
       let navigating = false;

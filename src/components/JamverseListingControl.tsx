@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setJamverseListing } from "@/app/jamverse-actions";
+import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 
 export function JamverseListingControl({
   challengeId,
@@ -17,18 +18,22 @@ export function JamverseListingControl({
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const confirmAction = useConfirmationDialog();
 
   useEffect(() => {
     setListed(initialListed);
     setMessage("");
   }, [challengeId, initialListed]);
 
-  function changeListing() {
+  async function changeListing() {
     const nextListed = !listed;
 
-    if (!nextListed && !window.confirm(
-      "Remove this Jam from Jamverse? Its direct link and game page will still work.",
-    )) {
+    if (!nextListed && !await confirmAction({
+      title: "Remove this Jam from Jamverse?",
+      message: "Its direct link and game page will still work.",
+      confirmLabel: "Remove from Jamverse",
+      variant: "destructive",
+    })) {
       return;
     }
 
