@@ -2273,16 +2273,16 @@ button,
 .schedule-form .required-mark { color: #ffc0ba; }
 .schedule-required-note { color: var(--ink); margin: 0; }
 
-.site-header-inner { display: grid; gap: clamp(0.8rem, 2.5vw, 2rem); grid-template-columns: auto minmax(0, 1fr) auto; }
-.site-nav { justify-content: center; }
-.site-brand { align-items: center; display: inline-flex; min-height: 2.75rem; }
-.header-sign-in { align-items: center; color: var(--ink); display: inline-flex; font-family: var(--font-protest), Impact, sans-serif; min-height: 2.75rem; padding-inline: 0.35rem; text-decoration: none; }
+.site-header-inner { display: grid; gap: clamp(0.8rem, 2.5vw, 2rem); grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); }
+.site-nav { grid-column: 2; justify-content: center; justify-self: center; }
+.site-brand { align-items: center; display: inline-flex; grid-column: 1; justify-self: start; min-height: 2.75rem; }
+.header-sign-in { align-items: center; color: var(--ink); display: inline-flex; font-family: var(--font-protest), Impact, sans-serif; grid-column: 3; justify-self: end; max-width: 100%; min-height: 2.75rem; min-width: 0; padding-inline: 0.35rem; text-decoration: none; }
 .header-sign-in:hover { color: #ffd36b; }
-.account-menu { justify-self: end; position: relative; z-index: 20; }
-.account-menu-trigger { align-items: center; background: rgba(9, 32, 20, 0.46); border: 2px solid rgba(255, 250, 240, 0.3); border-radius: 999px; color: var(--ink); display: flex; gap: 0.55rem; min-height: 3rem; max-width: 18rem; padding: 0.2rem 0.7rem 0.2rem 0.2rem; }
+.account-menu { grid-column: 3; justify-self: end; max-width: 100%; min-width: 0; position: relative; z-index: 20; }
+.account-menu-trigger { align-items: center; background: rgba(9, 32, 20, 0.46); border: 2px solid rgba(255, 250, 240, 0.3); border-radius: 999px; color: var(--ink); display: flex; gap: 0.55rem; max-width: min(15rem, 100%); min-height: 3rem; min-width: 0; padding: 0.2rem 0.7rem 0.2rem 0.2rem; }
 .account-menu-trigger:hover, .account-menu-trigger[aria-expanded="true"] { background: rgba(9, 32, 20, 0.78); border-color: #ffd36b; }
-.account-menu-name { font-family: "Trebuchet MS", "Gill Sans", sans-serif; font-size: 0.9rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-menu-trigger::after { border-bottom: 2px solid #ffd36b; border-right: 2px solid #ffd36b; content: ""; height: 0.4rem; margin: 0 0.15rem 0.2rem 0.1rem; transform: rotate(45deg); width: 0.4rem; }
+.account-menu-name { font-family: "Trebuchet MS", "Gill Sans", sans-serif; font-size: 0.9rem; font-weight: 900; max-width: 10rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-trigger::after { border-bottom: 2px solid #ffd36b; border-right: 2px solid #ffd36b; content: ""; flex: 0 0 auto; height: 0.4rem; margin: 0 0.15rem 0.2rem 0.1rem; transform: rotate(45deg); width: 0.4rem; }
 .account-avatar { align-items: center; background: var(--accent); border: 2px solid var(--ink-dark); border-radius: 50%; color: var(--ink-dark); display: inline-flex; flex: 0 0 auto; font-family: var(--font-protest), Impact, sans-serif; height: 2.5rem; justify-content: center; overflow: hidden; width: 2.5rem; }
 .account-avatar img { height: 100%; object-fit: cover; width: 100%; }
 .account-menu-panel { background: #f5efdf; border: 3px solid var(--ink-dark); border-radius: 0.5rem; box-shadow: 0.45rem 0.55rem 0 rgba(5, 21, 13, 0.5); color: var(--ink-dark); display: grid; min-width: 12rem; padding: 0.45rem; position: absolute; right: 0; top: calc(100% + 0.55rem); transform: rotate(0.25deg); }
@@ -2310,7 +2310,7 @@ button,
 .account-page .account-connections { margin-top: clamp(2rem, 5vw, 3.5rem); }
 
 @media (max-width: 60rem) {
-  .site-header-inner { gap: 0.65rem 1rem; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .site-header-inner { gap: 0.65rem 1rem; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); }
   .site-nav { font-size: 0.95rem; gap: 0.25rem 0.65rem; }
   .site-nav a { align-items: center; display: inline-flex; min-height: 2.75rem; }
   .site-nav a:nth-child(3) { display: none; }
@@ -2318,7 +2318,7 @@ button,
 @media (max-width: 42rem) {
   .site-header-inner { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .site-brand { align-self: center; }
-  .site-nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+  .site-nav { grid-column: 1 / -1; grid-row: 2; justify-content: center; justify-self: stretch; }
   .account-menu, .header-sign-in { grid-column: 2; grid-row: 1; }
   .account-menu-trigger { min-height: 2.75rem; }
   .account-avatar-card { grid-template-columns: 1fr; justify-items: center; text-align: center; transform: none; }
