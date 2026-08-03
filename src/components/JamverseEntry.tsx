@@ -1,5 +1,6 @@
 import { LoadingLink as Link } from "@/components/LoadingLink";
 import { CompactJamFan } from "@/components/CompactJamFan";
+import { LocalDateTime } from "@/components/LocalDateTime";
 import type { JamverseState } from "@/lib/jamverse";
 import type { ChallengeCardSlot } from "@/types";
 
@@ -44,14 +45,14 @@ export function JamverseEntry({ entry }: { entry: JamverseEntryData }) {
         {entry.state === "upcoming" && entry.startsAt ? (
           <>
             <strong>Starts</strong>
-            <time dateTime={entry.startsAt}>{formatDateTime(entry.startsAt)}</time>
+            <LocalDateTime value={entry.startsAt} />
           </>
         ) : null}
         {entry.state === "active" ? (
           entry.endsAt ? (
             <>
               <strong>Time left</strong>
-              <time dateTime={entry.endsAt}>Ends {formatDateTime(entry.endsAt)}</time>
+              <LocalDateTime prefix="Ends " value={entry.endsAt} />
             </>
           ) : (
             <><strong>Untimed</strong><span>In progress</span></>
@@ -60,7 +61,7 @@ export function JamverseEntry({ entry }: { entry: JamverseEntryData }) {
         {entry.state === "expired" && entry.endsAt ? (
           <>
             <strong>Time expired</strong>
-            <time dateTime={entry.endsAt}>Ended {formatDateTime(entry.endsAt)}</time>
+            <LocalDateTime prefix="Ended " value={entry.endsAt} />
           </>
         ) : null}
         {entry.state === "completed" ? (
@@ -82,17 +83,6 @@ export function JamverseEntry({ entry }: { entry: JamverseEntryData }) {
 
 function formatState(state: JamverseState) {
   return state.charAt(0).toUpperCase() + state.slice(1);
-}
-
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-    timeZoneName: "short",
-  });
 }
 
 function formatDate(value: string) {
