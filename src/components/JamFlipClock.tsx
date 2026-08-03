@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
 
 interface JamFlipClockProps {
@@ -19,17 +19,18 @@ export function JamFlipClock({ timer, now }: JamFlipClockProps) {
   const expired = now >= endsAt;
   const target = pending ? startsAt : endsAt;
   const milliseconds = Math.max(0, target.getTime() - now.getTime());
-  const totalMinutes = Math.ceil(milliseconds / 60000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
+  const totalSeconds = Math.ceil(milliseconds / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
   const label = expired ? "Time expired" : pending ? "Starts in" : "Time left";
   const absoluteLabel = pending ? "Starts" : "Ends";
   const absoluteDate = pending ? startsAt : endsAt;
   const absoluteTime = formatAbsoluteTime(absoluteDate, mounted);
   const remainingLabel = expired
     ? "No time remaining"
-    : `${days} days, ${hours} hours, and ${minutes} minutes`;
+    : `${days} days, ${hours} hours, ${minutes} minutes, and ${seconds} seconds`;
 
   return (
     <div className="jam-clock">
@@ -40,8 +41,10 @@ export function JamFlipClock({ timer, now }: JamFlipClockProps) {
         <ClockUnit label="Hours" value={hours} />
         <span className="clock-separator">:</span>
         <ClockUnit label="Minutes" value={minutes} />
+        <span className="clock-separator">:</span>
+        <ClockUnit label="Seconds" value={seconds} />
       </div>
-      <p className="sr-only">{label}: {remainingLabel}.</p>
+      <p className="sr-only" role="timer">{label}: {remainingLabel}.</p>
       <time dateTime={absoluteDate.toISOString()}>
         {absoluteLabel} {absoluteTime}
       </time>

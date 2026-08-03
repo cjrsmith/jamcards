@@ -1838,6 +1838,16 @@ button,
   }
 }
 
+@media (max-width: 30rem) {
+  .clock-digits {
+    font-size: clamp(1.6rem, 8vw, 2.3rem);
+  }
+
+  .clock-separator {
+    display: none;
+  }
+}
+
 .owner-profile-page,
 .creator-page {
   margin-inline: auto;
