@@ -2,6 +2,8 @@ import type { ChallengeCardSlot, ChallengeMode, ChallengeModeDraw, DrawnChalleng
 
 type RandomSource = () => number;
 
+export const MAX_JAM_CARDS = 6;
+
 export function drawChallengeCards(
   cards: JamCard[],
   mode: ChallengeMode,
@@ -10,12 +12,10 @@ export function drawChallengeCards(
   const selectedCards: JamCard[] = [];
   const selectedIds = new Set<string>();
 
-  for (const draw of mode.draws) {
-    for (let index = 0; index < draw.count; index += 1) {
-      const selectedCard = drawCardForSlot(cards, draw, selectedIds, random);
-      selectedCards.push(selectedCard);
-      selectedIds.add(selectedCard.id);
-    }
+  for (const draw of getChallengeSlots(mode)) {
+    const selectedCard = drawCardForSlot(cards, draw, selectedIds, random);
+    selectedCards.push(selectedCard);
+    selectedIds.add(selectedCard.id);
   }
 
   return selectedCards;
@@ -114,7 +114,43 @@ export function rerollUnlockedChallengeCards(
 }
 
 export function getChallengeSlots(mode: ChallengeMode): ChallengeModeDraw[] {
-  return mode.draws.flatMap((draw) => Array.from({ length: draw.count }, () => draw));
+  if (mode.draws.some((draw) => !Number.isInteger(draw.count) || draw.count < 1)) {
+    throw new Error("A Jam Recipe has an invalid card count.");
+  }
+
+  const slots = mode.draws.flatMap((draw) => Array.from({ length: draw.count }, () => draw));
+
+  if (slots.length < 1 || slots.length > MAX_JAM_CARDS) {
+    throw new Error(`A Jam Recipe must deal between 1 and ${MAX_JAM_CARDS} cards.`);
+  }
+
+  return slots;
+}
+
+export function validateChallengeRecipe(mode: ChallengeMode) {
+  let slots: ChallengeModeDraw[];
+
+  try {
+    slots = getChallengeSlots(mode);
+  } catch (error) {
+    return error instanceof Error ? error.message : "This Jam Recipe is invalid.";
+  }
+
+  if (slots.filter((slot) => slot.category === "time").length !== 1) {
+    return "A Jam Recipe must include exactly one Time deck.";
+  }
+
+  if (!slots.some((slot) => slot.category !== "time")) {
+    return "A Jam Recipe must include at least one non-Time deck.";
+  }
+
+  return null;
+}
+
+export function hasRemainingNonTimeCard(
+  slots: Array<Pick<ChallengeCardSlot, "card" | "category">>,
+) {
+  return slots.some((slot) => slot.category !== "time" && Boolean(slot.card));
 }
 
 function drawCardForSlot(
@@ -158,4 +194,3 @@ function clampRandom(value: number): number {
 
   return value;
 }
-

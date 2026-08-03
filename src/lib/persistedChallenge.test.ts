@@ -81,6 +81,32 @@ describe("persisted Jam cards", () => {
     ]);
   });
 
+  it("round trips all five Build Jam slots", () => {
+    const recipe = getRecipeById("build-jam")!;
+    const buildCards = ["scope", "interaction", "audio", "technology", "time"].map(
+      (category) => cards.find((card) =>
+        card.category === category && card.enabled &&
+        (category === "technology" || card.difficulty === "easy"),
+      )!,
+    );
+    const slots: ChallengeCardSlot[] = buildCards.map((card, position) => ({
+      position,
+      category: card.category,
+      card,
+      revealed: false,
+    }));
+
+    const restored = fromPersistedChallengeCards(toPersistedChallengeCards(slots), recipe);
+
+    expect(restored.map((slot) => slot.card?.category)).toEqual([
+      "scope",
+      "interaction",
+      "audio",
+      "technology",
+      "time",
+    ]);
+  });
+
   it("round trips discard history", () => {
     const discardedCards: DiscardedChallengeCard[] = [
       { position: 1, card: cards.find((card) => card.category === "interaction")! },

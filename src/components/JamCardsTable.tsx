@@ -26,7 +26,7 @@ import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 
 import { categoryLabels } from "@/data/cardCategories";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
-import { getChallengeSlotCategories } from "@/lib/challenge";
+import { getChallengeSlotCategories, hasRemainingNonTimeCard } from "@/lib/challenge";
 import type { ParticipationContext } from "@/lib/jamAttempts";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
 import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
@@ -213,6 +213,7 @@ export function JamCardsTable({
     challengeStatus === "finalised" &&
     (!startsAt || now >= startsAt);
   const hasHiddenCards = slots.some((slot) => slot.card && !slot.revealed);
+  const canStartJam = hasRemainingNonTimeCard(slots);
   const timeSlot = slots.find((slot) => slot.category === "time");
   const activeRecipe = getRecipeById(recipeId) ?? defaultRecipe;
   const categories = hasJam
@@ -306,6 +307,11 @@ export function JamCardsTable({
   }
 
   async function lockInJam() {
+    if (!canStartJam) {
+      setStatusMessage("Deal at least one non-Time replacement before starting this Jam.");
+      return;
+    }
+
     const verb = challengeTimer && new Date(challengeTimer.startsAt) > new Date()
       ? "Schedule"
       : "Start";
@@ -540,7 +546,14 @@ export function JamCardsTable({
             </label>
 
             <div className="commit-controls">
-              <button className="primary-action" type="button" disabled={isPending} onClick={lockInJam}>
+              <button
+                className="primary-action"
+                type="button"
+                aria-describedby={!canStartJam ? "jam-start-requirement" : undefined}
+                aria-disabled={!canStartJam}
+                disabled={isPending}
+                onClick={lockInJam}
+              >
                 {challengeTimer && new Date(challengeTimer.startsAt) > new Date()
                   ? "Schedule Jam"
                   : "Start Jam"}
@@ -574,6 +587,11 @@ export function JamCardsTable({
                 Discard Jam
               </button>
             </div>
+            {!canStartJam ? (
+              <p className="commit-requirement" id="jam-start-requirement" role="status">
+                Deal at least one non-Time replacement before starting this Jam.
+              </p>
+            ) : null}
           </div>
         ) : null}
 

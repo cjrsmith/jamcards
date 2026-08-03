@@ -7,8 +7,12 @@ import {
   createDrawnChallengeCards,
   drawChallengeCardForPosition,
   drawChallengeCards,
+  getChallengeSlots,
+  hasRemainingNonTimeCard,
+  MAX_JAM_CARDS,
   rerollChallengeCard,
   rerollUnlockedChallengeCards,
+  validateChallengeRecipe,
 } from "./challenge";
 import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "./challengeTimer";
 import type { ChallengeMode, DrawnChallengeCard, JamCard } from "../types";
@@ -38,6 +42,49 @@ describe("Jam Recipes", () => {
         expect(eligibleCards.length).toBeGreaterThan(recipe.rerollsAllowed);
       }
     }
+  });
+
+  it("requires one Time deck and no more than six cards in every preset Recipe", () => {
+    for (const recipe of recipes) {
+      const slots = getChallengeSlots(recipe);
+
+      expect(validateChallengeRecipe(recipe)).toBeNull();
+      expect(slots.length).toBeLessThanOrEqual(MAX_JAM_CARDS);
+      expect(slots.filter((slot) => slot.category === "time")).toHaveLength(1);
+      expect(recipe.rerollsAllowed).toBe(3);
+    }
+  });
+
+  it("includes Time as the fifth Build Jam deck", () => {
+    const buildJam = recipes.find((recipe) => recipe.id === "build-jam")!;
+
+    expect(getChallengeSlots(buildJam).map((slot) => slot.category)).toEqual([
+      "scope",
+      "interaction",
+      "audio",
+      "technology",
+      "time",
+    ]);
+  });
+
+  it("rejects Recipes with invalid, excessive, or missing Time slots", () => {
+    const recipe = (draws: ChallengeMode["draws"]): ChallengeMode => ({
+      id: "test-recipe",
+      name: "Test Recipe",
+      description: "Test Recipe",
+      rerollsAllowed: 3,
+      draws,
+    });
+
+    expect(() => getChallengeSlots(recipe([{ category: "scope", count: 0 }]))).toThrow("invalid card count");
+    expect(() => getChallengeSlots(recipe([{ category: "scope", count: 7 }]))).toThrow("between 1 and 6 cards");
+    expect(validateChallengeRecipe(recipe([
+      { category: "scope", count: 1 },
+      { category: "interaction", count: 1 },
+    ]))).toBe("A Jam Recipe must include exactly one Time deck.");
+    expect(validateChallengeRecipe(recipe([
+      { category: "time", count: 1 },
+    ]))).toBe("A Jam Recipe must include at least one non-Time deck.");
   });
 });
 
@@ -174,6 +221,25 @@ describe("challenge card slots", () => {
 
     expect(excludedIds.has(replacement.id)).toBe(false);
     expect(replacement.category).toBe("interaction");
+  });
+});
+
+describe("Jam finalisation requirements", () => {
+  const timeCard = cards.find((card) => card.category === "time" && card.enabled)!;
+  const scopeCard = cards.find((card) => card.category === "scope" && card.enabled)!;
+
+  it("rejects a hand containing only a Time card", () => {
+    expect(hasRemainingNonTimeCard([
+      { category: "scope", card: null },
+      { category: "time", card: timeCard },
+    ])).toBe(false);
+  });
+
+  it("accepts a non-Time card when Time has been discarded", () => {
+    expect(hasRemainingNonTimeCard([
+      { category: "scope", card: scopeCard },
+      { category: "time", card: null },
+    ])).toBe(true);
   });
 });
 

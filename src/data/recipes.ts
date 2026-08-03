@@ -35,6 +35,7 @@ export const recipes = [
       { category: "interaction", count: 1, allowedDifficulties: ["easy"] },
       { category: "audio", count: 1, allowedDifficulties: ["easy"] },
       { category: "technology", count: 1 },
+      { category: "time", count: 1, allowedDifficulties: ["easy"] },
     ],
   },
 ] satisfies ChallengeMode[];

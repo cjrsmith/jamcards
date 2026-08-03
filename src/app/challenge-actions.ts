@@ -8,6 +8,8 @@ import {
   createChallengeCardSlots,
   drawChallengeCardForPosition,
   drawChallengeCards,
+  hasRemainingNonTimeCard,
+  validateChallengeRecipe,
 } from "@/lib/challenge";
 import { createChallengeTimer, getChallengeDurationHours, parseChallengeTimer } from "@/lib/challengeTimer";
 import type { Json } from "@/lib/database.types";
@@ -30,6 +32,11 @@ export async function dealJam(recipeId: string, requestedTitle: string) {
 
   if (!recipe) {
     return jamFailure("Choose a valid Jam Recipe.");
+  }
+
+  const recipeError = validateChallengeRecipe(recipe);
+  if (recipeError) {
+    return jamFailure(recipeError);
   }
 
   const titleResult = normalizeJamTitle(requestedTitle, recipe.name);
@@ -333,6 +340,11 @@ export async function finaliseCurrentChallenge(
 
   const { supabase, jam, recipe } = context;
   const slots = fromPersistedChallengeCards(jam.cards, recipe);
+
+  if (!hasRemainingNonTimeCard(slots)) {
+    return jamFailure("Deal at least one non-Time replacement before starting this Jam.");
+  }
+
   const durationHours = getChallengeDurationHours(slots);
   const timer = parseChallengeTimer(jam.timer) ?? (
     durationHours ? createChallengeTimer(new Date().toISOString(), durationHours) : null

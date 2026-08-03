@@ -67,7 +67,8 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.48;
 }
@@ -260,16 +261,16 @@ button,
   padding: 0.65rem 1rem;
 }
 
-.primary-action:hover:not(:disabled),
-.secondary-action:hover:not(:disabled),
-.tray-action:hover:not(:disabled) {
+.primary-action:hover:not(:disabled):not([aria-disabled="true"]),
+.secondary-action:hover:not(:disabled):not([aria-disabled="true"]),
+.tray-action:hover:not(:disabled):not([aria-disabled="true"]) {
   filter: brightness(1.07);
   transform: translateY(-2px);
 }
 
-.primary-action:active:not(:disabled),
-.secondary-action:active:not(:disabled),
-.tray-action:active:not(:disabled) {
+.primary-action:active:not(:disabled):not([aria-disabled="true"]),
+.secondary-action:active:not(:disabled):not([aria-disabled="true"]),
+.tray-action:active:not(:disabled):not([aria-disabled="true"]) {
   box-shadow: 0 2px 0 rgba(75, 16, 15, 0.45);
   transform: translateY(2px);
 }
@@ -340,7 +341,7 @@ button,
 .jam-hand {
   display: grid;
   gap: clamp(1rem, 2vw, 2rem);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   width: 100%;
 }
 
@@ -580,6 +581,13 @@ button,
   font-weight: 800;
 }
 
+.commit-requirement {
+  color: #fff3a8;
+  font-weight: 800;
+  margin: -0.4rem 0 0;
+  text-align: center;
+}
+
 .text-action {
   background: transparent;
   border: 0;
@@ -713,6 +721,11 @@ button,
   display: grid;
   gap: 0.35rem;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.recipe-mini-decks[data-dense="true"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 0.75rem;
 }
 
 .recipe-mini-deck {
@@ -857,7 +870,7 @@ button,
 .deck-row {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
 }
 
 .deck-slot {
@@ -1281,8 +1294,13 @@ button,
   overflow: hidden;
   padding: 0.3rem;
   place-items: center;
-  transform: rotate(calc((var(--fan-index) - 1.5) * 4deg));
+  transform: rotate(var(--fan-rotation));
   width: 3.6rem;
+}
+
+.compact-jam-fan[data-dense="true"] .fan-card {
+  margin-left: -1.7rem;
+  width: 3.3rem;
 }
 
 .fan-card:first-child {

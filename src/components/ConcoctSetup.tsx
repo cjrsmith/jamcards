@@ -39,7 +39,7 @@ export function ConcoctSetup({ disabled, onDeal }: ConcoctSetupProps) {
                   />
                   <span className="recipe-option-content">
                     <strong>{recipe.name}</strong>
-                    <span className="recipe-mini-decks">
+                    <span className="recipe-mini-decks" data-dense={recipeCategories.length > 4 || undefined}>
                       {recipeCategories.map((category, position) => (
                         <span className="recipe-mini-deck" key={`${category}-${position}`}>
                           <DeckStackArtwork category={category} compact />
