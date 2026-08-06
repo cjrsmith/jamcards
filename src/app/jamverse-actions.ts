@@ -54,7 +54,7 @@ export async function setJamverseListing(challengeId: string, listed: boolean, j
     listed: isListed,
     message: isListed
       ? "This Jam is listed in Jamverse."
-      : "This Jam is now direct-link only.",
+      : "Jam removed from Jamverse.",
   };
 }
 

@@ -30,7 +30,7 @@ export function JamverseListingControl({
 
     if (!nextListed && !await confirmAction({
       title: "Remove this Jam from Jamverse?",
-      message: "Its direct link and game page will still work.",
+      message: "You can list it again later.",
       confirmLabel: "Remove from Jamverse",
       variant: "destructive",
     })) {
@@ -66,9 +66,7 @@ export function JamverseListingControl({
             ? "Remove from Jamverse"
             : "List in Jamverse"}
       </button>
-      <p role="status" aria-live="polite">
-        {message || (listed ? "Discoverable in Jamverse." : "Direct-link only.")}
-      </p>
+      {message || listed ? <p role="status" aria-live="polite">{message || "Discoverable in Jamverse."}</p> : null}
     </div>
   );
 }

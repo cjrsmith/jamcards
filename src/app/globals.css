@@ -221,6 +221,14 @@ button,
   max-width: 12ch;
 }
 
+.empty-jam-stage h1.concoct-page-title {
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  line-height: normal;
+  margin-bottom: 0.45rem;
+  max-width: none;
+}
+
 .recipe-summary {
   display: grid;
   gap: 0.15rem;
@@ -563,6 +571,7 @@ button,
   gap: 1.25rem;
   justify-items: center;
   margin-top: 0.25rem;
+  width: 100%;
 }
 
 .hand-controls,
@@ -574,11 +583,6 @@ button,
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: center;
-}
-
-.hand-controls span {
-  color: var(--muted);
-  font-weight: 800;
 }
 
 .commit-requirement {
@@ -610,6 +614,10 @@ button,
   padding: 0.75rem 1rem;
 }
 
+.jam-screen-concoct .jam-stage > .schedule-form {
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
 .schedule-form label {
   font-family: var(--font-protest), Impact, sans-serif;
 }
@@ -636,14 +644,6 @@ button,
   min-height: 1.25rem;
   text-align: center;
 }
-
-.discard-count {
-  color: rgba(255, 250, 240, 0.45);
-  font-size: 0.8rem;
-  justify-self: end;
-  min-height: 1rem;
-}
-
 
 .concoct-setup {
   display: grid;
@@ -783,8 +783,7 @@ button,
   justify-content: center;
 }
 
-.selected-recipe-decks span,
-.recipe-stamp span:last-child {
+.selected-recipe-decks span {
   border: 1px solid rgba(255, 250, 240, 0.38);
   border-radius: 999px;
   padding: 0.25rem 0.55rem;
@@ -859,6 +858,13 @@ button,
   max-width: 70rem;
   padding: 0.8rem clamp(1rem, 3vw, 2rem) 1rem;
   text-align: center;
+  width: 100%;
+}
+
+.concoct-controls > .deck-dock {
+  justify-self: stretch;
+  margin-top: 0;
+  max-width: none;
   width: 100%;
 }
 

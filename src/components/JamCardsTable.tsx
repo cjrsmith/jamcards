@@ -335,7 +335,7 @@ export function JamCardsTable({
       : "Start";
     const directoryNotice = publishToJamverse
       ? " It and any game you publish for it will be discoverable in Jamverse."
-      : " It will remain available by direct link only.";
+      : "";
     const submissionNotice = !timeSlot?.card
       ? " This untimed Jam will keep Game submissions and edits open."
       : submissionsCloseAtDeadline
@@ -360,54 +360,18 @@ export function JamCardsTable({
     );
   }
 
-  async function copyJam() {
-    const lines = slots.map((slot) => {
-      const label = categoryLabels[slot.category];
-
-      if (slot.concealed) {
-        return `${label}: Face down`;
-      }
-
-      if (!slot.card) {
-        return `${label}: No card`;
-      }
-
-      if (!slot.revealed && !forceReveal) {
-        return `${label}: Face down`;
-      }
-
-      return `${label}: ${slot.card.title} - ${slot.card.description}`;
-    });
-
-    try {
-      await window.navigator.clipboard.writeText([jamTitle, `Recipe: ${activeRecipe.name}`, "", ...lines].join("\n"));
-      setStatusMessage("Jam copied.");
-    } catch {
-      setStatusMessage("Copy failed. Copy the cards manually.");
-    }
-  }
-
-  async function copyPublicLink() {
-    if (!publicSlug) {
-      return;
-    }
-
-    try {
-      await window.navigator.clipboard.writeText(`${window.location.origin}/jam/${publicSlug}`);
-      setStatusMessage("Public Jam link copied.");
-    } catch {
-      setStatusMessage("Copy failed. Copy the page URL manually.");
-    }
-  }
-
   if (!hasJam) {
     return (
       <main id="main-content" className="jam-screen jam-screen-empty">
         <section className="empty-jam-stage" aria-labelledby="empty-jam-title">
-          <p className="stage-kicker">{view === "concoct" ? "Concoct" : "JamCards"}</p>
-          <h1 id="empty-jam-title" tabIndex={-1}>
-            {view === "concoct" ? "Concoct a Jam" : "No Jam is active."}
-          </h1>
+          {view === "concoct" ? (
+            <h1 className="stage-kicker concoct-page-title" id="empty-jam-title" tabIndex={-1}>Concoct</h1>
+          ) : (
+            <>
+              <p className="stage-kicker">JamCards</p>
+              <h1 id="empty-jam-title" tabIndex={-1}>No Jam is active.</h1>
+            </>
+          )}
           {view === "concoct" ? (
             <ConcoctSetup
               disabled={isPending}
@@ -443,13 +407,40 @@ export function JamCardsTable({
     <main id="main-content" className={`jam-screen jam-screen-${view}`}>
       <section className="jam-stage" aria-labelledby="jam-title">
         <header className="jam-heading">
-          <p className="stage-kicker">{jamState}</p>
+          {view !== "concoct" ? <p className="stage-kicker">{jamState}</p> : null}
           <h1 id="jam-title" tabIndex={-1}>{jamTitle}</h1>
           <div className="recipe-stamp">
             <span>Recipe · {activeRecipe.name}</span>
-            <span>{categories.map((category) => categoryLabels[category]).join(" · ")}</span>
           </div>
         </header>
+
+        {canMutate && timeSlot?.card ? (
+          <form className="schedule-form" action={setTimerStart}>
+            <label htmlFor="startsAt">Start date and time</label>
+            <input
+              id="startsAt"
+              name="startsAt"
+              type="datetime-local"
+              required
+              value={scheduledStartInput}
+              disabled={isPending}
+              onChange={(event) => setScheduledStartInput(event.target.value)}
+            />
+            <button className="secondary-action" type="submit" disabled={isPending}>
+              {challengeTimer ? "Update start" : "Set start"}
+            </button>
+            {challengeTimer ? (
+              <button
+                className="text-action"
+                type="button"
+                disabled={isPending}
+                onClick={() => performMutation(() => saveChallengeTimer(null, jamVersion))}
+              >
+                Clear
+              </button>
+            ) : null}
+          </form>
+        ) : null}
 
         {challengeTimer ? <JamFlipClock timer={challengeTimer} now={now} /> : null}
         {challengeStatus === "finalised" ? (
@@ -514,9 +505,8 @@ export function JamCardsTable({
 
         {canMutate ? (
           <div className="concoct-controls">
-            <div className="hand-controls">
-              <span>{discardsRemaining} discards left</span>
-              {hasHiddenCards ? (
+            {hasHiddenCards ? (
+              <div className="hand-controls">
                 <button
                   className="text-action"
                   type="button"
@@ -533,37 +523,12 @@ export function JamCardsTable({
                 >
                   Reveal all
                 </button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
+
+            <DeckDock categories={categories} slots={slots} disabled={isPending} onDeal={dealFromDeck} />
 
             {timeSlot?.card ? (
-              <>
-              <form className="schedule-form" action={setTimerStart}>
-                <label htmlFor="startsAt">Start date and time <RequiredMark /></label>
-                <RequiredFieldNote className="schedule-required-note" />
-                <input
-                  id="startsAt"
-                  name="startsAt"
-                  type="datetime-local"
-                  required
-                  value={scheduledStartInput}
-                  disabled={isPending}
-                  onChange={(event) => setScheduledStartInput(event.target.value)}
-                />
-                <button className="secondary-action" type="submit" disabled={isPending}>
-                  {challengeTimer ? "Update start" : "Set start"}
-                </button>
-                {challengeTimer ? (
-                  <button
-                    className="text-action"
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => performMutation(() => saveChallengeTimer(null, jamVersion))}
-                  >
-                    Clear
-                  </button>
-                ) : null}
-              </form>
               <label className="jamverse-consent submission-deadline-consent">
                 <input
                   type="checkbox"
@@ -576,7 +541,6 @@ export function JamCardsTable({
                   <small>Games can be added and edited while the Jam is active. When time expires, both actions close.</small>
                 </span>
               </label>
-              </>
             ) : null}
 
             <label className="jamverse-consent">
@@ -588,7 +552,7 @@ export function JamCardsTable({
               />
               <span>
                 <strong>List this Jam in Jamverse</strong>
-                <small>Its cards, schedule, and any game you publish will enter the public directory. Direct links work either way.</small>
+                <small>Its cards, schedule, and any game you publish will enter the public directory.</small>
               </span>
             </label>
 
@@ -671,15 +635,7 @@ export function JamCardsTable({
           />
         ) : null}
 
-        <div className="jam-utilities">
-          <button className="text-action" type="button" onClick={copyJam}>
-            Copy Jam
-          </button>
-          {publicSlug ? (
-            <button className="text-action" type="button" onClick={copyPublicLink}>
-              Copy link
-            </button>
-          ) : null}
+        {view === "home" ? <div className="jam-utilities">
           {view === "home" && challengeStatus === "current" ? (
             <LoadingLink className="text-action" href="/concoct">
               Continue in Concoct
@@ -690,20 +646,12 @@ export function JamCardsTable({
               View Jam
             </LoadingLink>
           ) : null}
-        </div>
+        </div> : null}
       </section>
 
-      {view === "concoct" && canMutate ? (
-        <DeckDock categories={categories} slots={slots} disabled={isPending} onDeal={dealFromDeck} />
-      ) : null}
-
-      <p className="jam-message" role="status" aria-live="polite">
+      <p className={view === "concoct" ? "sr-only" : "jam-message"} role="status" aria-live="polite">
         {isPending ? "Saving..." : statusMessage}
       </p>
-
-      <span className="discard-count" aria-hidden="true">
-        {discardedCards.length > 0 ? `${discardedCards.length} discarded` : ""}
-      </span>
 
       {afterStage}
     </main>
