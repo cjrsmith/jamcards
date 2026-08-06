@@ -206,7 +206,7 @@ export interface Database {
       set_my_account_avatar: { Args: { p_avatar_path: string | null }; Returns: Json };
       submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
       get_public_jam_submissions: { Args: { p_slug: string; p_limit: number; p_offset: number }; Returns: Json };
-      create_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
+      submit_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
       set_attempt_game_publication: { Args: { p_jam_slug: string; p_published: boolean }; Returns: Json };
       get_my_attempt_game_context: { Args: { p_jam_slug: string }; Returns: Json };
       get_my_game_edit_context: { Args: { p_game_slug: string }; Returns: Json };
@@ -214,6 +214,10 @@ export interface Database {
       get_public_game_page: { Args: { p_slug: string }; Returns: Json };
       get_public_creator_attempt_games: { Args: { p_handle: string; p_limit: number; p_offset: number }; Returns: Json };
       get_jam_participation_context: { Args: { p_slug: string }; Returns: Json };
+      get_my_jamverse_contexts: { Args: { p_slugs: string[] }; Returns: Json };
+      get_my_jamverse_page: { Args: { p_mode_id: string | null; p_limit: number; p_offset: number }; Returns: Json };
+      get_home_jam: { Args: Record<string, never>; Returns: Json };
+      get_my_games_page: { Args: { p_limit: number; p_offset: number }; Returns: Json };
       join_jam: { Args: { p_slug: string }; Returns: Json };
       leave_jam: { Args: { p_slug: string }; Returns: Json };
       get_my_jam_attempts: { Args: { p_limit: number; p_offset: number }; Returns: Json };
@@ -302,21 +306,6 @@ export interface Database {
       };
       get_public_jam: {
         Args: { p_slug: string };
-        Returns: Array<{
-          slug: string;
-          title: string;
-          mode_id: string;
-          cards: Json;
-          timer: Json | null;
-          status: string;
-          rerolls_remaining: number;
-          version: number;
-          submissions_close_at_deadline: boolean;
-          submission_policy_configured: boolean;
-        }>;
-      };
-      get_featured_public_jam: {
-        Args: { p_owner_id: string };
         Returns: Array<{
           slug: string;
           title: string;

@@ -16,9 +16,8 @@ export default async function ProfilePage() {
   return (
     <main id="main-content" className="owner-profile-page">
       <header className="owner-profile-header">
-        <p className="stage-kicker">Creator profile</p>
-        <h1>Put your name on your work.</h1>
-        <p>Choose what people see on your creator page and beside your listed Jams.</p>
+        <h1 className="page-title">Creator Profile</h1>
+        <p>Put your name on your work. Choose what people see on your creator page and beside your listed Jams.</p>
       </header>
       <CreatorProfileManager initialProfile={profile} />
     </main>

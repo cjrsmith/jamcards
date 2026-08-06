@@ -1,6 +1,6 @@
 # Founder Setup
 
-This checklist configures Jesse Smithereens as JamCards' featured editorial creator without creating a special ownership or administrator flag.
+This checklist configures Jesse Smithereens as JamCards' public editorial creator without creating a special ownership or administrator flag.
 
 Do not commit a real email address, Supabase user UUID, API key, or provider secret to this repository.
 
@@ -12,20 +12,15 @@ Create `.env.local` from `.env.example` and set:
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-JAMCARDS_FEATURED_OWNER_ID=your-supabase-user-uuid
 ```
 
 Set equivalent values in the deployment environment. Use the deployed HTTPS origin for `NEXT_PUBLIC_SITE_URL`, then restart the local server or redeploy after changes.
-
-`JAMCARDS_FEATURED_OWNER_ID` is editorial configuration only. It chooses the creator whose latest Jam appears on signed-out Home and grants no additional permissions.
 
 ## 2. Create The Founder Account
 
 1. Choose one canonical email account for JamCards ownership and secure that mailbox.
 2. Sign in to JamCards once with its magic link.
-3. Open **Supabase Dashboard -> Authentication -> Users**.
-4. Find that account and copy its **User UID**.
-5. Set that UID as `JAMCARDS_FEATURED_OWNER_ID` locally and in deployment.
+3. Open **Supabase Dashboard -> Authentication -> Users** and confirm the account is active.
 
 Every Jam and Game created while signed in to this account automatically stores the same UID as its private `owner_id`.
 

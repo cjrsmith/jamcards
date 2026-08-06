@@ -39,9 +39,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   return (
     <main id="main-content" className="account-page">
       <header className="account-page-header">
-        <p className="stage-kicker">Account</p>
-        <h1>Your seat at the table.</h1>
-        <p>Manage the private identity and sign-in methods attached to your JamCards account.</p>
+        <h1 className="page-title">Account</h1>
+        <p>Your seat at the table. Manage the private identity and sign-in methods attached to your JamCards account.</p>
       </header>
       <AccountAvatarEditor ownerId={user.id} displayName={displayName} initialCandidates={avatarCandidates} initialHasCustomAvatar={Boolean(accountProfile?.avatarPath)} initialCustomAvatarAvailable={Boolean(customAvatarUrl)} providerAvatarAvailable={providerAvatars.length > 0} currentAvatarPath={accountProfile?.avatarPath ?? null} />
       <AccountConnections email={user.email ?? null} linkedProviders={linkedProviders} message={accountAuthStatusMessage(query.authStatus, query.provider)} />

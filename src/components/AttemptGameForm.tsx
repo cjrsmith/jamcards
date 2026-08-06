@@ -4,7 +4,6 @@ import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAttemptGame } from "@/app/attempt-game-actions";
-import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
 import { advanceCompletionDateDefault, completionDateInputMinimum, localCalendarDate } from "@/lib/calendarDate";
@@ -20,7 +19,6 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const errorRef = useRef<HTMLDivElement>(null);
   const previousLocalToday = useRef("");
   const router = useRouter();
-  const confirmAction = useConfirmationDialog();
   const { hideLoading, showLoading } = useNavigationLoading();
   useEffect(() => {
     if (!localToday) return;
@@ -28,15 +26,8 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
     previousLocalToday.current = localToday;
   }, [localToday]);
   function field(name: AttemptGameField, value: string) { setValues((current) => ({ ...current, [name]: value })); }
-  async function submit() {
-    const confirmed = await confirmAction({
-      title: "Save this Game privately?",
-      message: "You can edit it while this Jam's submission window remains open. Publishing is a separate action.",
-      confirmLabel: "Save privately",
-    });
-    if (!confirmed) return;
-
-    showLoading("Saving your game...");
+  function submit() {
+    showLoading("Adding your game...");
     startTransition(async () => {
       let navigating = false;
 
@@ -45,12 +36,12 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
         setErrors(result.errors);
         if (result.ok) {
           navigating = true;
-          router.push("/shelf#attempts");
+          router.push(`/game/${result.slug}`);
         } else {
           window.requestAnimationFrame(() => errorRef.current?.focus());
         }
       } catch {
-        setErrors({ form: "The Game could not be saved. Please try again." });
+        setErrors({ form: "The Game could not be added. Please try again." });
         window.requestAnimationFrame(() => errorRef.current?.focus());
       } finally {
         if (!navigating) hideLoading();
@@ -60,15 +51,15 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const completedOnMinimum = completionDateInputMinimum(minimumCompletedOn);
   return (
     <form className="game-submission-form attempt-game-form" action={submit} noValidate>
-      <header><p className="stage-kicker">Your attempt</p><h1>Add the Game you made.</h1><p>From {jamTitle}. It is saved privately and can be edited while submissions remain open. Publishing is a separate action.</p></header>
+      <header><p className="stage-kicker">Add your Game</p><h1>Add a Game for {jamTitle}.</h1><p>Your Game, URL, and description will be published on its Game page and in this Jam's submissions. You can edit it while this Jam accepts submissions.</p></header>
       {Object.keys(errors).length ? <div ref={errorRef} className="form-error-summary" role="alert" tabIndex={-1}>{errors.form ?? "Check the highlighted fields."}</div> : null}
       <RequiredFieldNote />
       <Field label="Game title" name="title" value={values.title} error={errors.title} required onChange={field} />
-      <Field label="Game URL" name="gameUrl" type="url" value={values.gameUrl} error={errors.gameUrl} required onChange={field} />
+      <Field label="Game or project URL" name="gameUrl" type="url" value={values.gameUrl} error={errors.gameUrl} required onChange={field} />
       <Field label="Source URL (optional)" name="sourceUrl" type="url" value={values.sourceUrl} error={errors.sourceUrl} onChange={field} />
-      <Field label="Completed on" name="completedOn" type="date" min={completedOnMinimum} max={localToday || undefined} value={values.completedOn} error={errors.completedOn} required onChange={field} />
+      <Field label="Completion date" name="completedOn" type="date" min={completedOnMinimum} max={localToday || undefined} value={values.completedOn} error={errors.completedOn} required onChange={field} />
       <label className="submission-field" htmlFor="attempt-description"><span>Description <RequiredMark /></span><textarea id="attempt-description" rows={6} maxLength={4000} value={values.description} required aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "attempt-description-error" : undefined} onChange={(event) => field("description", event.target.value)} />{errors.description ? <small id="attempt-description-error" className="field-error">{errors.description}</small> : null}</label>
-      <div className="dialog-actions"><Link className="text-action" href="/shelf#attempts">Back to My Shelf</Link><button className="primary-action" type="submit" disabled={isPending}>{isPending ? "Saving..." : "Save privately"}</button></div>
+      <div className="dialog-actions"><Link className="text-action" href={`/jam/${jamSlug}`}>Back to the Jam</Link><button className="primary-action" type="submit" disabled={isPending}>{isPending ? "Adding..." : "Add Game"}</button></div>
     </form>
   );
 }

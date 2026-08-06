@@ -3,10 +3,10 @@ import { parseAttemptsPage, parseParticipationContext, safeReturnPath } from "@/
 
 describe("participation context", () => {
   it("parses a joined context", () => {
-    expect(parseParticipationContext({ state: "joined", can_leave: true, can_submit: true, can_edit: false, has_outcome: false, submission_state: "open", evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, canSubmit: true, canEdit: false, hasOutcome: false, submissionState: "open", evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
+    expect(parseParticipationContext({ state: "joined", can_leave: true, can_submit: true, can_edit: false, has_outcome: false, submission_state: "open", minimum_completed_on: "2026-07-30", evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, canSubmit: true, canEdit: false, hasOutcome: false, submissionState: "open", minimumCompletedOn: "2026-07-30", evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
   });
   it("rejects unknown states", () => {
-    expect(parseParticipationContext({ state: "private", can_leave: false, can_submit: false, can_edit: false, has_outcome: false, submission_state: "closed", evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
+    expect(parseParticipationContext({ state: "private", can_leave: false, can_submit: false, can_edit: false, has_outcome: false, submission_state: "closed", minimum_completed_on: null, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
   });
 });
 

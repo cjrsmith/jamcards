@@ -1,11 +1,13 @@
 import { getRecipeById } from "@/data/recipes";
+import { parseParticipationContext, type ParticipationContext } from "@/lib/jamAttempts";
 
 export const jamverseStates = ["upcoming", "active", "expired", "completed"] as const;
 export type JamverseState = (typeof jamverseStates)[number];
+export type JamverseFilter = JamverseState | "mine";
 export const maxJamversePage = 417;
 
 export interface JamverseQuery {
-  state: JamverseState | null;
+  state: JamverseFilter | null;
   recipeId: string | null;
   page: number;
 }
@@ -16,7 +18,7 @@ export function normalizeJamverseQuery(values: Record<string, string | string[] 
   const requestedPage = Number(firstValue(values.page));
 
   return {
-    state: isJamverseState(requestedState) ? requestedState : null,
+    state: requestedState === "mine" || isJamverseState(requestedState) ? requestedState : null,
     recipeId: requestedRecipe && getRecipeById(requestedRecipe) ? requestedRecipe : null,
     page: Number.isInteger(requestedPage) && requestedPage > 0
       ? Math.min(requestedPage, maxJamversePage)
@@ -79,6 +81,47 @@ export interface JamversePagePayload {
   entries: JamverseDirectoryRow[];
   evaluated_at: string;
   next_boundary_at: string | null;
+}
+
+export interface JamverseViewerContextRow {
+  jamSlug: string;
+  challengeId: string | null;
+  context: ParticipationContext;
+}
+
+export interface MyJamverseRow {
+  association: "owner" | "joined";
+  challenge_id: string | null;
+  jam_slug: string;
+  jam_title: string;
+  mode_id: string;
+  cards: unknown[];
+  timer: unknown;
+  status: "current" | "finalised";
+  current: boolean;
+  directory_state: JamverseState;
+  context: ParticipationContext | null;
+}
+
+export function parseMyJamversePage(value: unknown): { entries: MyJamverseRow[]; evaluatedAt: string; nextBoundaryAt: string | null } | null {
+  if (!isRecord(value) || !Array.isArray(value.entries) || !isDateString(value.evaluated_at) || !isNullableDateString(value.next_boundary_at)) return null;
+  const entries = value.entries.flatMap((entry): MyJamverseRow[] => {
+    if (!isRecord(entry) || (entry.association !== "owner" && entry.association !== "joined") || !isNullableString(entry.challenge_id) || typeof entry.jam_slug !== "string" || typeof entry.jam_title !== "string" || typeof entry.mode_id !== "string" || !Array.isArray(entry.cards) || (entry.status !== "current" && entry.status !== "finalised") || typeof entry.current !== "boolean" || !isJamverseState(entry.directory_state)) return [];
+    const context = entry.context === null ? null : parseParticipationContext(entry.context);
+    if (entry.context !== null && !context) return [];
+    return [{ association: entry.association, challenge_id: entry.challenge_id, jam_slug: entry.jam_slug, jam_title: entry.jam_title, mode_id: entry.mode_id, cards: entry.cards, timer: entry.timer, status: entry.status, current: entry.current, directory_state: entry.directory_state, context }];
+  });
+  return entries.length === value.entries.length ? { entries, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at } : null;
+}
+
+export function parseJamverseViewerContexts(value: unknown): JamverseViewerContextRow[] | null {
+  if (!isRecord(value) || !Array.isArray(value.entries)) return null;
+  const entries = value.entries.flatMap((entry): JamverseViewerContextRow[] => {
+    if (!isRecord(entry) || typeof entry.jam_slug !== "string" || !isNullableString(entry.challenge_id)) return [];
+    const context = parseParticipationContext(entry.context);
+    return context ? [{ jamSlug: entry.jam_slug, challengeId: entry.challenge_id, context }] : [];
+  });
+  return entries.length === value.entries.length ? entries : null;
 }
 
 export function parseJamversePagePayload(value: unknown): JamversePagePayload | null {

@@ -35,7 +35,7 @@ export async function SiteHeader() {
           <Link href="/concoct">Concoct</Link>
           <Link href="/jamverse">Jamverse</Link>
           <Link href="/creator/jesse#shelf">Jesse&apos;s Shelf</Link>
-          {user ? <Link href="/shelf">My Shelf</Link> : null}
+          {user ? <Link href="/shelf">My Games</Link> : null}
         </nav>
         {user ? accountMenu : <Link className="header-sign-in" href="/sign-in">Sign in</Link>}
       </div>

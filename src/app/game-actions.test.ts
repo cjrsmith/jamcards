@@ -46,7 +46,7 @@ describe("local completion date actions", () => {
   it("passes the bounded local date to participant Game creation", async () => {
     const result = await createAttemptGame({ ...base, jamSlug: "jam-example", minimumCompletedOn: "2026-08-01", localToday: "2026-08-03" });
     expect(result.ok).toBe(true);
-    expect(mocks.rpc).toHaveBeenCalledWith("create_attempt_game", expect.objectContaining({
+    expect(mocks.rpc).toHaveBeenCalledWith("submit_attempt_game", expect.objectContaining({
       p_completed_on: "2026-08-03", p_local_today: "2026-08-03",
     }));
   });
@@ -54,7 +54,7 @@ describe("local completion date actions", () => {
   it("allows an attempt completion one day before its UTC minimum", async () => {
     const result = await createAttemptGame({ ...base, completedOn: "2026-08-01", jamSlug: "jam-example", minimumCompletedOn: "2026-08-02", localToday: "2026-08-03" });
     expect(result.ok).toBe(true);
-    expect(mocks.rpc).toHaveBeenCalledWith("create_attempt_game", expect.objectContaining({ p_completed_on: "2026-08-01" }));
+    expect(mocks.rpc).toHaveBeenCalledWith("submit_attempt_game", expect.objectContaining({ p_completed_on: "2026-08-01" }));
   });
 
   it("rejects an attempt completion two days before its UTC minimum", async () => {

@@ -23,9 +23,9 @@ export function AttemptGameControl({ jamSlug, canSubmit, canEdit, submissionStat
     const confirmed = await confirmAction({
       title: next ? "Publish this Game?" : "Unpublish this Game?",
       message: next
-        ? "It will appear on your public Shelf."
-        : "It will be removed from your public Shelf and kept private.",
-      confirmLabel: next ? "Publish Game" : "Unpublish Game",
+        ? "It will appear on its public Game page and in the Jam's submissions."
+        : "It will no longer appear publicly, but will remain in My Games.",
+      confirmLabel: next ? "Publish Game" : "Remove from public view",
       variant: next ? "default" : "destructive",
     });
     if (!confirmed) return;
@@ -43,13 +43,12 @@ export function AttemptGameControl({ jamSlug, canSubmit, canEdit, submissionStat
   return (
     <div className="attempt-game-controls">
       <strong>{outcome.title}</strong>
-      <span>{outcome.moderationStatus === "blocked" && publicationIntent ? "Publication unavailable" : publicationIntent ? "Published Game" : "Saved privately"}</span>
+      <span>{outcome.moderationStatus === "blocked" && publicationIntent ? "Publication unavailable" : publicationIntent ? "Published" : "Not published"}</span>
       {isPublished ? <Link className="secondary-action" href={`/game/${outcome.slug}`}>View public Game</Link> : null}
       {canEdit ? <Link className="secondary-action" href={`/game/${outcome.slug}/edit?next=${encodeURIComponent(returnTo)}`}>Edit Game</Link> : <small>Game editing is closed.</small>}
       <button className={publicationIntent ? "text-action text-action-danger" : "primary-action"} type="button" disabled={isPending || (!publicationIntent && outcome.moderationStatus === "blocked")} onClick={() => changePublication(!publicationIntent)}>
-        {publicationIntent ? "Unpublish Game" : "Publish Game"}
+        {publicationIntent ? "Remove from public view" : "Publish Game"}
       </button>
-      {!publicationIntent ? <Link className="text-action" href="/profile">Check public profile</Link> : null}
       <small role="status" aria-live="polite">{message}</small>
     </div>
   );

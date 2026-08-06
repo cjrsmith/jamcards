@@ -365,7 +365,7 @@ export function JamCardsTable({
       <main id="main-content" className="jam-screen jam-screen-empty">
         <section className="empty-jam-stage" aria-labelledby="empty-jam-title">
           {view === "concoct" ? (
-            <h1 className="stage-kicker concoct-page-title" id="empty-jam-title" tabIndex={-1}>Concoct</h1>
+            <h1 className="page-title" id="empty-jam-title" tabIndex={-1}>Concoct</h1>
           ) : (
             <>
               <p className="stage-kicker">JamCards</p>
@@ -623,7 +623,7 @@ export function JamCardsTable({
         ) : null}
 
         {participationContext && publicSlug ? (
-          <JamParticipationControl slug={publicSlug} initialContext={participationContext} />
+          <JamParticipationControl slug={publicSlug} jamTitle={jamTitle} initialContext={participationContext} />
         ) : null}
 
         {jamverseListing ? (

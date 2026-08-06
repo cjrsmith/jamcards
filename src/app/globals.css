@@ -221,14 +221,6 @@ button,
   max-width: 12ch;
 }
 
-.empty-jam-stage h1.concoct-page-title {
-  font-size: 0.95rem;
-  letter-spacing: 0.12em;
-  line-height: normal;
-  margin-bottom: 0.45rem;
-  max-width: none;
-}
-
 .recipe-summary {
   display: grid;
   gap: 0.15rem;
@@ -1637,6 +1629,20 @@ button,
   text-transform: uppercase;
 }
 
+.jamverse-entry-labels {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.jamverse-relationship {
+  border-left: 1px solid rgba(255, 250, 240, 0.35);
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding-left: 0.55rem;
+}
+
 .jamverse-identity h2 {
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   line-height: 0.95;
@@ -1669,8 +1675,26 @@ button,
   font-size: 1.1rem;
 }
 
-.jamverse-entry-link {
-  white-space: nowrap;
+.jamverse-entry-action {
+  align-items: center;
+  display: grid;
+  gap: 0.45rem;
+  justify-items: center;
+  min-width: 8rem;
+}
+
+.jamverse-entry-action > small {
+  color: var(--muted);
+  max-width: 14rem;
+  text-align: center;
+}
+
+.jam-status-badge {
+  border: 2px solid rgba(255, 211, 107, 0.65);
+  border-radius: 999px;
+  color: #ffd36b;
+  font-family: var(--font-protest), Impact, sans-serif;
+  padding: 0.45rem 0.75rem;
 }
 
 .jamverse-empty {
@@ -1701,7 +1725,60 @@ button,
   justify-self: end;
 }
 
+.deck-explorer-page {
+  margin-inline: auto;
+  max-width: 90rem;
+  min-height: calc(100vh - 4.5rem);
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1rem, 4vw, 3.5rem);
+  width: 100%;
+}
+
+.deck-explorer-header { margin-bottom: clamp(2.5rem, 6vw, 5rem); }
+.deck-explorer-header h1 { font-size: clamp(3.5rem, 9vw, 7rem); line-height: 0.86; margin-bottom: 0.9rem; }
+.deck-explorer-header p { color: var(--muted); font-size: 1.1rem; margin: 0; }
+
+.deck-explorer-grid {
+  display: grid;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.explorer-station {
+  background: rgba(9, 32, 20, 0.42);
+  border: 2px solid rgba(255, 250, 240, 0.16);
+  border-radius: 0.65rem;
+  border-top: 0.35rem solid var(--card-color);
+  min-height: 18rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+}
+
+.explorer-station > h2 { font-size: 1.55rem; margin-bottom: 0.8rem; }
+.explorer-station-table { align-items: center; display: grid; gap: clamp(0.6rem, 1.5vw, 1rem); grid-template-columns: 6.4rem minmax(9rem, 13rem) minmax(3.5rem, 5rem); justify-content: center; }
+.explorer-deck-button { background: none; border: 0; color: var(--ink); display: grid; gap: 0.5rem; justify-items: center; padding: 0; }
+.explorer-deck-button:hover .deck-artwork { transform: translateY(-0.2rem) rotate(-1deg); }
+.explorer-deck-button > span { font-family: var(--font-protest), Impact, sans-serif; }
+.explorer-current { min-width: 0; }
+.explorer-card, .explorer-card-placeholder { aspect-ratio: 2.5 / 3.5; border: 3px solid var(--ink-dark); border-radius: 0.55rem; box-shadow: 0.3rem 0.35rem 0 rgba(4, 15, 10, 0.45); display: grid; padding: 0.75rem; }
+.explorer-card { animation: explorer-card-deal 180ms ease-out; background: var(--card-color); color: #111c16; grid-template-rows: auto auto 1fr; }
+.explorer-card > span { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+.explorer-card > strong { align-self: center; font-family: var(--font-protest), Impact, sans-serif; font-size: clamp(1rem, 2vw, 1.35rem); line-height: 1; }
+.explorer-card > p { align-self: end; font-size: 0.72rem; line-height: 1.25; margin: 0; }
+.explorer-card-placeholder { align-content: center; background: rgba(255, 250, 240, 0.08); border-color: rgba(255, 250, 240, 0.3); color: var(--muted); gap: 0.35rem; text-align: center; }
+.explorer-discard { align-content: center; display: grid; height: 8rem; justify-items: center; position: relative; }
+.explorer-discard > strong, .explorer-discard > small { position: relative; z-index: 4; }
+.explorer-discard-card { background: var(--card-color); border: 2px solid var(--ink-dark); border-radius: 0.25rem; height: 4.8rem; inset: 0.7rem auto auto 50%; overflow: hidden; position: absolute; transform: translateX(-50%) rotate(calc((var(--discard-index) - 1) * 7deg)); width: 3.4rem; }
+.explorer-discard-card small { color: #111c16; display: block; font-size: 0.5rem; font-weight: 900; padding: 0.3rem; }
+.explorer-discard > strong { margin-top: 5.5rem; }
+.explorer-discard > small { color: var(--muted); }
+.deck-explorer-cta { border-top: 2px solid rgba(255, 250, 240, 0.2); margin-top: clamp(3rem, 7vw, 6rem); padding-top: clamp(2rem, 5vw, 4rem); text-align: center; }
+
+@keyframes explorer-card-deal { from { opacity: 0; transform: translateX(-1.25rem) rotate(-2deg); } }
+
 @media (max-width: 62rem) {
+  .deck-explorer-grid { grid-template-columns: 1fr; }
   .jamverse-entry {
     grid-template-columns: 10rem minmax(0, 1fr) auto;
   }
@@ -1710,10 +1787,11 @@ button,
     grid-column: 2;
   }
 
-  .jamverse-entry-link {
+  .jamverse-entry-action {
     grid-column: 3;
     grid-row: 1 / span 2;
   }
+
 }
 
 @media (max-width: 48rem) {
@@ -1741,15 +1819,21 @@ button,
   }
 
   .jamverse-timing,
-  .jamverse-entry-link {
+  .jamverse-entry-action {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .jamverse-entry-link {
-    justify-content: center;
+  .jamverse-entry-action {
+    justify-items: stretch;
     width: 100%;
   }
+
+}
+
+@media (max-width: 30rem) {
+  .explorer-station-table { grid-template-columns: 5.4rem minmax(8rem, 1fr) 3rem; }
+  .explorer-station { min-height: 16rem; }
 }
 
 @media (max-width: 62rem) {
@@ -2218,6 +2302,8 @@ button,
   *,
   *::before,
   *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
@@ -2348,4 +2434,11 @@ button,
   .account-menu-name, .account-menu-trigger::after { display: none; }
   .account-menu-trigger { padding: 0.12rem; }
   .account-menu-trigger .account-avatar { height: 2.5rem; width: 2.5rem; }
+}
+
+h1.page-title {
+  font-size: clamp(3.5rem, 9vw, 7rem);
+  line-height: 0.86;
+  margin-bottom: 0.9rem;
+  max-width: none;
 }

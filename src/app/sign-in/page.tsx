@@ -37,7 +37,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       <section className="owner-panel" aria-labelledby="sign-in-title">
         <p className="eyebrow">Your JamCards account</p>
         <h1 id="sign-in-title">Sign in.</h1>
-        <p className="lede">Sign in to Concoct Jams and build your Shelf.</p>
+        <p className="lede">Sign in to Concoct Jams and collect your Games.</p>
 
         {message ? (
           <p className="status" role="status" aria-live="polite">

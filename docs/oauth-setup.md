@@ -9,7 +9,7 @@ Before connecting a provider to an existing account:
 1. Sign in with the account's existing magic-link email.
 2. Open **Supabase Dashboard -> Authentication -> Users**.
 3. Record the user's Supabase UUID.
-4. For Jesse, confirm this is the same UUID configured as `JAMCARDS_FEATURED_OWNER_ID`.
+4. For Jesse, confirm the account owns the `jesse` creator profile.
 
 Connecting an identity must preserve this UUID. Do not create a new OAuth account and manually move only selected rows.
 

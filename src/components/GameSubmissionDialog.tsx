@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitGame } from "@/app/game-actions";
+import { createAttemptGame } from "@/app/attempt-game-actions";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { useNavigationLoading } from "@/components/NavigationLoadingProvider";
 import { RequiredFieldNote, RequiredMark } from "@/components/RequiredField";
@@ -12,20 +13,24 @@ import { useLocalCalendarDate } from "@/hooks/useLocalCalendarDate";
 
 
 interface GameSubmissionDialogProps {
-  challengeId: string;
+  challengeId: string | null;
+  jamSlug: string;
   jamTitle: string;
   open: boolean;
   minimumCompletedOn: string;
   submissionOpen: boolean;
+  participant: boolean;
   onClose: () => void;
 }
 
 export function GameSubmissionDialog({
   challengeId,
+  jamSlug,
   jamTitle,
   open,
   minimumCompletedOn,
   submissionOpen,
+  participant,
   onClose,
 }: GameSubmissionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -88,18 +93,19 @@ export function GameSubmissionDialog({
       let navigating = false;
 
       try {
-        const result = await submitGame({
-          challengeId,
-          title,
-          gameUrl,
-          sourceUrl,
-          completedOn,
-          description,
-          thumbnailUrl,
-          localToday: localCalendarDate(),
-        });
+        let result;
+        let gameSlug: string | null;
+        if (participant) {
+          const participantResult = await createAttemptGame({ jamSlug, minimumCompletedOn, title, gameUrl, sourceUrl, completedOn, description, localToday: localCalendarDate() });
+          result = participantResult;
+          gameSlug = participantResult.slug;
+        } else {
+          const hostResult = await submitGame({ challengeId, title, gameUrl, sourceUrl, completedOn, description, thumbnailUrl, localToday: localCalendarDate() });
+          result = hostResult;
+          gameSlug = hostResult.gameSlug;
+        }
 
-        if (!result.ok || !result.gameSlug) {
+        if (!result.ok || !gameSlug) {
           setErrors(result.errors);
           window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
           return;
@@ -108,7 +114,7 @@ export function GameSubmissionDialog({
         dialogRef.current?.close();
         navigating = true;
         showLoading("Adding your game...");
-        router.push(`/game/${result.gameSlug}`);
+        router.push(`/game/${gameSlug}`);
       } catch {
         setErrors({ form: "The game could not be added. Please try again." });
         window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
@@ -243,7 +249,7 @@ export function GameSubmissionDialog({
           />
         </SubmissionField>
 
-        <SubmissionField label="Thumbnail URL (optional)" error={errors.thumbnailUrl} hintId={`${id}-thumbnail-url-help`} hint="Uploads and automatic Itch.io artwork are coming later.">
+        {!participant ? <SubmissionField label="Thumbnail URL (optional)" error={errors.thumbnailUrl} hintId={`${id}-thumbnail-url-help`} hint="Uploads and automatic Itch.io artwork are coming later.">
           <input
             id={`${id}-thumbnail-url`}
             name="thumbnailUrl"
@@ -259,7 +265,7 @@ export function GameSubmissionDialog({
               setErrors((current) => ({ ...current, thumbnailUrl: "" }));
             }}
           />
-        </SubmissionField>
+        </SubmissionField> : null}
 
         <div className="dialog-actions">
           <button className="text-action" type="button" disabled={isSubmitting} onClick={closeDialog}>

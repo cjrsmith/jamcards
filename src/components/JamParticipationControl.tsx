@@ -4,10 +4,11 @@ import { LoadingLink as Link } from "@/components/LoadingLink";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { joinJam, leaveJam } from "@/app/attempt-actions";
 import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
+import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import type { ParticipationContext } from "@/lib/jamAttempts";
 
-export function JamParticipationControl({ slug, initialContext }: { slug: string; initialContext: ParticipationContext }) {
+export function JamParticipationControl({ slug, jamTitle, initialContext }: { slug: string; jamTitle: string; initialContext: ParticipationContext }) {
   const [context, setContext] = useState(initialContext);
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -42,9 +43,9 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
 
   async function leave() {
     const confirmed = await confirmAction({
-      title: "Leave this attempt?",
+      title: "Leave this Jam?",
       message: "You will not be able to join it again.",
-      confirmLabel: "Leave attempt",
+      confirmLabel: "Leave Jam",
       variant: "destructive",
     });
     if (!confirmed) return;
@@ -69,10 +70,9 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
         <Link className="primary-action" href={`/sign-in?next=${encodeURIComponent(`/jam/${slug}`)}`}>Sign in to join</Link>
       ) : null}
       {context.state === "available" ? <button className="primary-action" data-participation-action="join" type="button" disabled={isPending} onClick={join}>Join Jam</button> : null}
-      {context.state === "joined" && context.canSubmit ? <Link className="primary-action" href={`/attempt-game/${slug}`}>Add Game</Link> : null}
-      {context.state === "joined" && context.hasOutcome ? <Link className="secondary-action" href="/shelf#attempts">Manage submitted Game</Link> : null}
-      {context.state === "joined" && !context.canSubmit && !context.hasOutcome ? <Link className="secondary-action" href="/shelf#attempts">View on My Shelf</Link> : null}
-      {context.state === "joined" && context.canLeave ? <button className="text-action text-action-danger" data-participation-action="leave" type="button" disabled={isPending} onClick={leave}>Leave attempt</button> : null}
+      {context.state === "joined" && context.canSubmit && context.minimumCompletedOn ? <GameSubmissionGate challengeId={null} jamSlug={slug} jamTitle={jamTitle} eligible automatic={false} dismissalScope="participant" minimumCompletedOn={context.minimumCompletedOn} participant /> : null}
+      {context.state === "joined" && context.hasOutcome ? <Link className="secondary-action" href="/shelf">My Games</Link> : null}
+      {context.state === "joined" && context.canLeave ? <button className="text-action text-action-danger" data-participation-action="leave" type="button" disabled={isPending} onClick={leave}>Leave Jam</button> : null}
       <p className="participation-message" role="status" aria-live="polite">{message}</p>
       </section>
     </>
@@ -80,18 +80,18 @@ export function JamParticipationControl({ slug, initialContext }: { slug: string
 }
 
 function participationTitle(state: ParticipationContext["state"]) {
-  if (state === "joined") return "Your attempt is on the table.";
-  if (state === "left") return "You left this attempt.";
+  if (state === "joined") return "You're in.";
+  if (state === "left") return "You left this Jam.";
   if (state === "unavailable") return "Joining is closed.";
   return "Make from this hand.";
 }
 function participationCopy(context: ParticipationContext) {
-  if (context.state === "joined" && context.hasOutcome) return "Your Game is saved. Manage its public visibility from your Shelf.";
-  if (context.state === "joined" && context.canSubmit) return "This attempt is ready for the Game you made from this hand.";
+  if (context.state === "joined" && context.hasOutcome) return "Your Game is on the table. Manage it from My Games.";
+  if (context.state === "joined" && context.canSubmit) return "This Jam is accepting Games.";
   if (context.state === "joined" && context.submissionState === "closed") return "The submission deadline has passed. This attempt can no longer accept a Game.";
   if (context.state === "joined" && context.submissionState === "not_started") return "Game submissions open when this Jam starts.";
-  if (context.state === "joined") return "This attempt uses the host's fixed cards and shared deadline.";
-  if (context.state === "left") return "The Jam remains available to inspect, but this attempt cannot be rejoined.";
+  if (context.state === "joined") return "You joined with the host's fixed cards and shared deadline.";
+  if (context.state === "left") return "You can still inspect the hand, but you cannot join it again.";
   if (context.state === "unavailable") return "This Jam is not currently accepting new attempts.";
   return "Join with these exact cards. Joining does not restart or extend the shared clock.";
 }

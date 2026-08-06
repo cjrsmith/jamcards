@@ -9,7 +9,7 @@ export async function joinJam(slug: string) {
 }
 
 export async function leaveJam(slug: string) {
-  return mutateAttempt(slug, "leave_jam", "This attempt can no longer be left.");
+  return mutateAttempt(slug, "leave_jam", "This Jam can no longer be left.");
 }
 
 async function mutateAttempt(slug: string, rpc: "join_jam" | "leave_jam", failure: string) {
@@ -26,5 +26,7 @@ async function mutateAttempt(slug: string, rpc: "join_jam" | "leave_jam", failur
   if (!context || (context.state !== "joined" && context.state !== "left")) return { ok: false as const, message: failure, context: null };
   revalidatePath(`/jam/${slug}`);
   revalidatePath("/shelf");
-  return { ok: true as const, message: context.state === "joined" ? "Jam joined. Your attempt is on your Shelf." : "You left this Jam attempt.", context };
+  revalidatePath("/");
+  revalidatePath("/jamverse");
+  return { ok: true as const, message: context.state === "joined" ? "You joined this Jam." : "You left this Jam.", context };
 }

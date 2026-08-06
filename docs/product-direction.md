@@ -65,19 +65,19 @@ The first functional Recipe is Tiny Jam. Additional Recipes and custom deck sele
 
 Jamverse is the public discovery destination.
 
-The first directory slice contains explicitly listed upcoming, active, expired, and completed Jams with sanitized card previews, timing state, Recipe filters, and submitted Game links where relevant. Owners opt in when starting or scheduling and can later list or unlist from the permanent Jam page. Existing Jams remain unlisted unless their owner chooses otherwise. Direct-link visibility and Jamverse publication are separate concerns. Creator identity, profiles, and Join are available; participant counts and search remain later work.
+The default directory contains explicitly listed upcoming and active Jams with sanitized card previews, timing state, Recipe filters, linked Jam titles, and viewer-aware Join or Add Game actions. Expired and completed Jams remain available through explicit filters. Signed-in users receive a private My Jams filter containing owned and joined Jams, including unlisted owned Jams. Owners opt in when starting or scheduling and can later list or unlist from the permanent Jam page.
 
 ### Join And Attempts
 
 Authenticated non-host users can join effectively listed upcoming or active Jams. Joining creates one private attempt that references the host's immutable cards and shared absolute timer; it does not copy the Jam, restart the clock, expose participant identity, or alter the host's Game. Untimed listed Jams remain joinable until the host publishes a Game.
 
-Attempts appear privately on My Shelf. A participant may leave only before a scheduled start, and leaving is terminal. Unlisting or moderating a Jam prevents new joins but does not erase an existing participant's private attempt. Public participant counts and rosters remain deferred. Each participant may privately save one Game per attempt after the Jam starts, or immediately for untimed Jams, and explicitly publish or unpublish it from their Shelf. A Jam may close submissions and Game edits at its deadline; otherwise both remain open afterward. Participant Games use a separate model from host Games. Explicitly published participant Games appear alongside the host Game in the source Jam's public submission list; private outcomes never appear there.
+Attempts appear privately in My Jams. A participant may leave an upcoming or active Jam before adding a Game, and leaving is terminal. Expired and completed Jams cannot be left. Unlisting or moderating a Jam prevents new joins but does not erase an existing participant's private attempt. Each participant may publicly add one Game per attempt after the Jam starts, or immediately for untimed Jams. A Jam may close submissions and Game edits at its deadline; otherwise both remain open afterward. Participant Games use a separate model from host Games and appear alongside the host Game in the source Jam's public submission list.
 
-### Shelf
+### My Games
 
-My Shelf is the signed-in user's collection. Public profiles expose named Shelves such as Jesse's Shelf.
+My Games is the signed-in user's private collection of Games created from owned or joined Jams. Jams without a Game appear only in My Jams. Public profiles still expose named Shelves such as Jesse's Shelf.
 
-A Shelf contains completed Jams and their games. Jams without a Game remain visible with their submission state. Open Jams provide an Add Game action; a missed locked deadline remains visible without one. Selecting a completed entry opens its Game page.
+My Games contains only actual Game records. Selecting a published Game opens its Game page; private participant Games retain their publication controls.
 
 ### Profiles And Creators
 
@@ -135,7 +135,7 @@ A Time card supplies the Jam duration. Removing the Time card makes the Jam unti
 
 - Display `Time expired`, not only a zeroed clock.
 - Prompt the owner to add a Game only when the Jam allows late submissions.
-- Allow dismissal while retaining an open submission entry on My Shelf.
+- Allow dismissal while retaining an open submission entry in Jamverse's My Jams filter.
 
 The timer is an authoritative wall-clock countdown in the initial implementation. Pausable focused-work timers would be a separate future timer type.
 
@@ -164,7 +164,7 @@ Game metadata remains editable while its Jam accepts submissions. Dismissing the
 
 Every authenticated account has a stable Supabase user ID. Jams, Games, publications, and creator profiles use that ID as their private `owner_id`; ownership is available to every creator and is enforced with `auth.uid()`, not email addresses or a founder flag.
 
-Jesse Smithereens is the site's creative host and default editorial creator, but this grants no extra content permissions. The initial implementation uses `JAMCARDS_FEATURED_OWNER_ID` only to choose Jesse's Jam for signed-out Home. Site navigation can intentionally link to the stable public creator URL `/creator/jesse` and Shelf anchor `/creator/jesse#shelf`, just as it can link to any other published creator page. Future creator ordering or multiple feature slots should use a database-backed curation model rather than authorization roles.
+Jesse Smithereens is the site's creative host, but this grants no extra content permissions. Site navigation can intentionally link to the stable public creator URL `/creator/jesse` and Shelf anchor `/creator/jesse#shelf`, just as it can link to any other published creator page. Signed-out Home is an interactive deck explorer rather than an editorially selected Jam.
 
 Authentication uses Google, GitHub, and Discord OAuth through Supabase while retaining magic links as a fallback. Sign-in methods and the private account avatar live on `/account`; public creator identity stays on `/profile`. Existing accounts must link new identities while signed in so their stable user ID and ownership remain unchanged. Itch.io should be a separately connected creator integration for profile verification or imports, not a primary login provider, because its API uses OAuth implicit flow and does not provide a dependable JamCards email identity.
 
@@ -197,7 +197,7 @@ The cards remain the visual and interaction focus.
 
 ## Current Implementation
 
-JamCards currently supports named Jams and three preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists card reveals, limited discards, category replacements, scheduling, irreversible start, configurable submission deadlines, and sanitized public links. Hosts and participants can save one Game after the Jam starts and edit it while submissions remain open. My Shelf, public Game and Jam pages, explicit Jamverse listing, Join and private attempts, published participant Games, creator profiles, provider identity linking, and private account avatars are implemented. Custom Recipes, metadata import, public creator avatars, search, counts, follows, and broader social features remain deferred.
+JamCards currently supports named Jams and three preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists card reveals, limited discards, category replacements, scheduling, irreversible start, configurable submission deadlines, and sanitized public links. Hosts and participants can save one Game after the Jam starts and edit it while submissions remain open. My Games, public Game and Jam pages, explicit Jamverse listing, Join and private attempts, published participant Games, creator profiles, provider identity linking, and private account avatars are implemented. Custom Recipes, metadata import, public creator avatars, search, counts, follows, and broader social features remain deferred.
 
 Internal code and database names may continue using `challenge`. Product-facing language should use Jam consistently.
 

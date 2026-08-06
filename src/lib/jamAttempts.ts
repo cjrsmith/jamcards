@@ -10,6 +10,7 @@ export interface ParticipationContext {
   canEdit: boolean;
   hasOutcome: boolean;
   submissionState: Exclude<GameSubmissionState, "submitted">;
+  minimumCompletedOn: string | null;
   evaluatedAt: string;
   nextBoundaryAt: string | null;
 }
@@ -42,10 +43,10 @@ export interface JamAttemptRow {
 }
 
 export function parseParticipationContext(value: unknown): ParticipationContext | null {
-  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || typeof value.can_submit !== "boolean" || typeof value.can_edit !== "boolean" || typeof value.has_outcome !== "boolean" || !isSubmissionState(value.submission_state) || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
+  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || typeof value.can_submit !== "boolean" || typeof value.can_edit !== "boolean" || typeof value.has_outcome !== "boolean" || !isSubmissionState(value.submission_state) || !isNullableCalendarDate(value.minimum_completed_on) || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
     return null;
   }
-  return { state: value.state, canLeave: value.can_leave, canSubmit: value.can_submit, canEdit: value.can_edit, hasOutcome: value.has_outcome, submissionState: value.submission_state, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
+  return { state: value.state, canLeave: value.can_leave, canSubmit: value.can_submit, canEdit: value.can_edit, hasOutcome: value.has_outcome, submissionState: value.submission_state, minimumCompletedOn: value.minimum_completed_on, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
 }
 
 export function parseAttemptsPage(value: unknown) {
@@ -120,3 +121,4 @@ function isSubmissionState(value: unknown): value is ParticipationContext["submi
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function isDate(value: unknown): value is string { return typeof value === "string" && !Number.isNaN(new Date(value).getTime()); }
 function isNullableDate(value: unknown): value is string | null { return value === null || isDate(value); }
+function isNullableCalendarDate(value: unknown): value is string | null { return value === null || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)); }

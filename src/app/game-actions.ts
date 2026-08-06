@@ -89,7 +89,7 @@ export async function submitGame(input: unknown) {
   return {
     ok: true as const,
     errors: {},
-    message: "Game added to your Shelf.",
+    message: "Game added to My Games.",
     gameSlug,
   };
 }

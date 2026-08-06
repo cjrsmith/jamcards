@@ -20,7 +20,7 @@ Copy the environment template and configure Supabase:
 cp .env.example .env.local
 ```
 
-Set `JAMCARDS_FEATURED_OWNER_ID` to the Supabase user ID whose Jam should appear on Home when the viewer does not have a current Jam. In the initial product this is Jesse's account. Without it, Home shows an honest empty state rather than selecting an arbitrary user's Jam.
+Signed-in Home selects an active participated Jam first, then an active public Jam, then the viewer's most recently expired participated Jam. Signed-out Home uses the local interactive deck explorer and requires no featured-owner configuration.
 
 Then open the local URL shown by Next.js, usually `http://localhost:3000`.
 
@@ -59,4 +59,3 @@ The app uses the Next.js App Router with Supabase Auth and Postgres. Supabase en
 ## Known Notes
 
 `npm audit` currently reports 3 high findings through Next.js and its transitive PostCSS and Sharp dependencies. The PostCSS advisories require attacker-controlled CSS or source-map input, which JamCards does not process at runtime; the Sharp advisory is less directly reachable because custom avatar conversion currently happens in the browser and server code does not pass user image bytes to Sharp. These are practical reachability notes, not fixes. Track an upstream-compatible release or document a reviewed exception, and never run `npm audit fix --force`.
-

@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { GameSubmissionDialog } from "@/components/GameSubmissionDialog";
 
 interface GameSubmissionGateProps {
-  challengeId: string;
+  challengeId: string | null;
   jamSlug: string;
   jamTitle: string;
   eligible: boolean;
   automatic?: boolean;
   dismissalScope?: string;
   minimumCompletedOn?: string;
+  participant?: boolean;
 }
 
 export function GameSubmissionGate({
@@ -21,6 +22,7 @@ export function GameSubmissionGate({
   automatic = true,
   dismissalScope = "current",
   minimumCompletedOn = "",
+  participant = false,
 }: GameSubmissionGateProps) {
   const [open, setOpen] = useState(false);
   const dismissalKey = `jamcards:submission-prompt-dismissed:${dismissalScope}:${jamSlug}`;
@@ -59,10 +61,12 @@ export function GameSubmissionGate({
       </button> : null}
       <GameSubmissionDialog
         challengeId={challengeId}
+        jamSlug={jamSlug}
         jamTitle={jamTitle}
         open={open}
         minimumCompletedOn={minimumCompletedOn}
         submissionOpen={eligible}
+        participant={participant}
         onClose={dismiss}
       />
     </>

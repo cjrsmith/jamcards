@@ -13,7 +13,7 @@ export default async function AttemptGamePage({ params }: { params: Promise<{ ja
   if (error) throw new Error("This attempt could not be loaded.");
   if (!data || typeof data !== "object" || Array.isArray(data)) notFound();
   const context = data as Record<string, unknown>;
-  if (context.has_outcome === true) redirect("/shelf#attempts");
+  if (context.has_outcome === true) redirect("/shelf");
   if (typeof context.jam_title !== "string" || typeof context.minimum_completed_on !== "string") notFound();
   if (context.can_submit !== true) {
     return (

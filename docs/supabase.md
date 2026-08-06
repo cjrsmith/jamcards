@@ -1,6 +1,6 @@
 # Supabase Setup
 
-JamCards uses Supabase Auth, Postgres, and Row Level Security. See [Founder Setup](founder-setup.md) for the non-secret Jesse account and featured-creator checklist.
+JamCards uses Supabase Auth, Postgres, and Row Level Security. See [Founder Setup](founder-setup.md) for the non-secret Jesse creator checklist.
 
 ## Required Environment Variables
 
@@ -16,10 +16,7 @@ Set:
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-JAMCARDS_FEATURED_OWNER_ID=featured-supabase-user-id
 ```
-
-`JAMCARDS_FEATURED_OWNER_ID` identifies the creator whose current Jam appears on Home when the viewer does not have one. This will eventually be replaced by the profile and featured-creator model.
 
 ## Authentication
 
@@ -33,7 +30,7 @@ Intentional sign-out treats strict Supabase local sign-out as the authoritative 
 
 Supabase `auth.users.id` is the stable account principal for every user. Owned rows store that value in `owner_id`, and RLS or authenticated RPCs compare it with `auth.uid()`. Email addresses, provider identities, creator handles, featured status, and future roles must not replace that ownership key.
 
-Jesse Smithereens uses the public handle `jesse`. Set `JAMCARDS_FEATURED_OWNER_ID` to Jesse's Supabase user UUID to select Jesse's Jam as the signed-out Home fallback. Public links use `/creator/jesse` and do not expose the UUID. This environment setting is editorial configuration only and grants no authorization.
+Jesse Smithereens uses the public handle `jesse`. Public links use `/creator/jesse` and do not expose the account UUID. Signed-out Home is a local deck explorer and does not select a creator's Jam.
 
 Google, GitHub, and Discord are Supabase social OAuth providers. The founder account must connect them through authenticated identity linking rather than creating a new provider account. Itch.io remains a separate connected-account integration. Future marketing communication requires a consent model separate from `auth.users.email`, and future admin/moderator/curator roles require private UUID-based role grants.
 
@@ -110,6 +107,6 @@ Unpublishing hides the creator route, bylines, and public Shelf. It does not unl
 
 Joining creates a private `jam_attempts` row referencing the original finalised Jam. The authenticated RPC derives the participant from `auth.uid()`, rejects the host, requires an effective Jamverse listing, rejects expired or host-completed Jams, and enforces one attempt per participant and Jam. Cards and timers are never copied.
 
-Participants can read only their own attempts. Attempts use sanitized card projections, appear on the private Shelf, and retain the host's shared deadline. Leaving is terminal and permitted only before a scheduled start. Unlisting blocks future joins without deleting existing attempts. Public participant identities, counts, and rosters are not exposed.
+Participants can read only their own attempts. Attempts use sanitized card projections, appear in the private My Jams filter, and retain the host's shared deadline. Leaving is terminal and permitted only while a Jam is upcoming or active and before the participant adds a Game. Unlisting blocks future joins without deleting existing attempts. Public participant identities, counts, and rosters are not exposed.
 
-Participant Games are stored separately in `attempt_games`, with one private Game per attempt. Timed attempts become eligible at their shared start and follow the source Jam's submission deadline policy; untimed attempts are eligible immediately. Publication is explicit, remains separate from metadata editing, and requires an effective public creator profile. Unlisting the source Jam removes the Game from creator-Shelf discovery without revoking an already published direct Game URL. Participant thumbnails are disabled initially. The public Jam submission projection combines its host Game with only effectively published participant Games; it exposes no attempt IDs, owner IDs, private outcomes, participant totals, or roster data.
+Participant Games are stored separately in `attempt_games`, with one Game per attempt. New participant submissions use `submit_attempt_game` and are published atomically, matching host Add Game behavior; historical private Games remain private until explicitly published. Timed attempts become eligible at their shared start and follow the source Jam's submission deadline policy; untimed attempts are eligible immediately. Publication remains separate from metadata editing and no longer requires a public creator profile. A joined user may leave before adding a Game. Unlisting the source Jam removes the Game from creator-Shelf discovery without revoking an already published direct Game URL. Participant thumbnails remain disabled. The public Jam submission projection combines its host Game with only effectively published participant Games; it exposes no attempt IDs, owner IDs, private outcomes, participant totals, or roster data. Jamverse viewer context is loaded through an authenticated overlay restricted to already-public Jam slugs.

@@ -8,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function EditGamePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ next?: string | string[] }> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const returnTo = safeReturnPath(query.next ?? "/shelf#attempts");
+  const returnTo = safeReturnPath(query.next ?? "/shelf");
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/game/${slug}/edit`)}`);

@@ -1,153 +1,59 @@
 import { cookies } from "next/headers";
+import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
+import { DeckExplorer } from "@/components/DeckExplorer";
 import { JamCardsTable } from "@/components/JamCardsTable";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
-import { getGameSubmissionState, shouldAutoPromptForGame } from "@/lib/gameSubmission";
-import {
-  fromPersistedChallengeCards,
-  fromPersistedDiscardedCards,
-} from "@/lib/persistedChallenge";
+import { parseHomeJamPage } from "@/lib/homeJam";
+import { fromPersistedChallengeCards, fromPersistedDiscardedCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { ChallengeStatus } from "@/types";
 
 export default async function Home() {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  let ownJam = null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return <DeckExplorer />;
 
-  if (user) {
-    const { data, error } = await supabase
-      .from("challenges")
-      .select("id, title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version, submissions_close_at_deadline, submission_policy_configured")
-      .eq("owner_id", user.id)
-      .in("status", ["current", "finalised"])
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) {
-      throw new Error("The current Jam could not be loaded.");
-    }
-
-    ownJam = data;
-  }
-
-  let submissionPrompt = null;
-
-  if (user) {
-    const [{ data: finalisedJams, error: jamsError }, { data: games, error: gamesError }] = await Promise.all([
-      supabase
-        .from("challenges")
-        .select("id, slug, title, timer, status, updated_at, submissions_close_at_deadline, submission_policy_configured")
-        .eq("owner_id", user.id)
-        .eq("status", "finalised")
-        .order("updated_at", { ascending: false }),
-      supabase
-        .from("games")
-        .select("challenge_id")
-        .eq("owner_id", user.id),
-    ]);
-
-    if (jamsError || gamesError) {
-      throw new Error("The Jam submission state could not be loaded.");
-    }
-
-    const submittedChallengeIds = new Set((games ?? []).map((game) => game.challenge_id));
-    const unsubmittedJams = (finalisedJams ?? []).filter(
-      (jam) => !submittedChallengeIds.has(jam.id),
-    );
-    const serverNow = new Date();
-    const openJams = unsubmittedJams.filter((jam) =>
-      getGameSubmissionState(
-        jam.status,
-        parseChallengeTimer(jam.timer),
-        jam.submissions_close_at_deadline,
-        jam.submission_policy_configured,
-        false,
-        serverNow,
-      ) === "open",
-    );
-    const automaticJam = openJams.find((jam) =>
-      shouldAutoPromptForGame(
-        "open",
-        parseChallengeTimer(jam.timer),
-        jam.submissions_close_at_deadline,
-        serverNow,
-      ),
-    );
-    const candidate = automaticJam ?? openJams
-      .filter((jam) => parseChallengeTimer(jam.timer))
-      .sort((first, second) =>
-        new Date(parseChallengeTimer(first.timer)!.endsAt).getTime() -
-        new Date(parseChallengeTimer(second.timer)!.endsAt).getTime(),
-      )[0] ?? openJams[0];
-
-    if (candidate) {
-      submissionPrompt = {
-        challengeId: candidate.id,
-        jamSlug: candidate.slug,
-        jamTitle: candidate.title,
-        status: candidate.status,
-        timer: parseChallengeTimer(candidate.timer),
-        submissionsCloseAtDeadline: candidate.submissions_close_at_deadline,
-        submissionPolicyConfigured: candidate.submission_policy_configured,
-        minimumCompletedOn: (
-          parseChallengeTimer(candidate.timer)?.startsAt ?? candidate.updated_at
-        ).slice(0, 10),
-      };
-    }
-  }
-
-  const featuredOwnerId = process.env.JAMCARDS_FEATURED_OWNER_ID;
-  let featuredJam = null;
-
-  if (!ownJam && featuredOwnerId) {
-    const { data, error } = await supabase.rpc("get_featured_public_jam", {
-      p_owner_id: featuredOwnerId,
-    });
-
-    if (error) {
-      throw new Error("The featured Jam could not be loaded.");
-    }
-
-    featuredJam = data?.[0] ?? null;
-  }
-
-  const currentJam = ownJam ?? featuredJam;
+  const { data, error } = await supabase.rpc("get_home_jam");
+  const page = parseHomeJamPage(data);
+  if (error || !page) throw new Error("Home could not be loaded.");
+  const jam = page.jam;
+  const recipe = jam ? getRecipeById(jam.modeId) : defaultRecipe;
+  if (!recipe) throw new Error("This Jam uses an unknown Recipe.");
+  const timer = parseChallengeTimer(jam?.timer);
   const cookieStore = await cookies();
   const dismissalScope = cookieStore.get("jamcards-login-session")?.value ?? "current";
-  const recipe = currentJam
-    ? getRecipeById(currentJam.mode_id)
-    : defaultRecipe;
+  const submissionPrompt = jam?.association === "owner" && jam.status === "finalised" && jam.challengeId && jam.participationContext?.canSubmit && jam.participationContext.minimumCompletedOn ? {
+    challengeId: jam.challengeId,
+    jamSlug: jam.slug,
+    jamTitle: jam.title,
+    status: jam.status,
+    timer,
+    submissionsCloseAtDeadline: jam.submissionsCloseAtDeadline,
+    submissionPolicyConfigured: jam.submissionPolicyConfigured,
+    minimumCompletedOn: jam.participationContext.minimumCompletedOn,
+  } : null;
 
-  if (!recipe) {
-    throw new Error("This Jam uses an unknown Recipe.");
-  }
-
-  return (
+  return <>
+    <BoundaryAutoRefresh refreshAt={page.nextBoundaryAt} initialNow={page.evaluatedAt} />
     <JamCardsTable
-      initialSlots={fromPersistedChallengeCards(currentJam?.cards, recipe)}
-      initialDiscardedCards={fromPersistedDiscardedCards(
-        ownJam?.discarded_cards,
-      )}
+      initialSlots={fromPersistedChallengeCards(jam?.cards, recipe)}
+      initialDiscardedCards={fromPersistedDiscardedCards(jam?.discardedCards)}
       canEdit={false}
-      publicSlug={currentJam?.slug ?? null}
-      initialTimer={parseChallengeTimer(currentJam?.timer)}
-      initialStatus={(currentJam?.status as ChallengeStatus | undefined) ?? null}
-      initialDiscardsRemaining={currentJam?.rerolls_remaining ?? 0}
-      initialNow={new Date().toISOString()}
-      initialVersion={currentJam?.version ?? 0}
-      initialTitle={currentJam?.title ?? null}
-      initialRecipeId={currentJam?.mode_id ?? null}
-      initialSubmissionsCloseAtDeadline={currentJam?.submissions_close_at_deadline ?? false}
-      isOwner={Boolean(user)}
+      publicSlug={jam?.slug ?? null}
+      initialTimer={timer}
+      initialStatus={jam?.status ?? null}
+      initialDiscardsRemaining={jam?.rerollsRemaining ?? 0}
+      initialNow={page.evaluatedAt}
+      initialVersion={jam?.version ?? 0}
+      initialTitle={jam?.title ?? null}
+      initialRecipeId={jam?.modeId ?? null}
+      initialSubmissionsCloseAtDeadline={jam?.submissionsCloseAtDeadline ?? false}
+      isOwner={jam?.association === "owner"}
       submissionPrompt={submissionPrompt}
       dismissalScope={dismissalScope}
       jamverseListing={null}
-      participationContext={null}
+      participationContext={jam?.participationContext ?? null}
       view="home"
     />
-  );
+  </>;
 }
