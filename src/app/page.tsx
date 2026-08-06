@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { JamCardsTable } from "@/components/JamCardsTable";
 import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
-import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
+import { getGameSubmissionState, shouldAutoPromptForGame } from "@/lib/gameSubmission";
 import {
   fromPersistedChallengeCards,
   fromPersistedDiscardedCards,
@@ -20,7 +20,7 @@ export default async function Home() {
   if (user) {
     const { data, error } = await supabase
       .from("challenges")
-      .select("id, title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version")
+      .select("id, title, mode_id, cards, discarded_cards, slug, timer, status, rerolls_remaining, version, submissions_close_at_deadline, submission_policy_configured")
       .eq("owner_id", user.id)
       .in("status", ["current", "finalised"])
       .order("updated_at", { ascending: false })
@@ -40,7 +40,7 @@ export default async function Home() {
     const [{ data: finalisedJams, error: jamsError }, { data: games, error: gamesError }] = await Promise.all([
       supabase
         .from("challenges")
-        .select("id, slug, title, timer, status, updated_at")
+        .select("id, slug, title, timer, status, updated_at, submissions_close_at_deadline, submission_policy_configured")
         .eq("owner_id", user.id)
         .eq("status", "finalised")
         .order("updated_at", { ascending: false }),
@@ -59,20 +59,30 @@ export default async function Home() {
       (jam) => !submittedChallengeIds.has(jam.id),
     );
     const serverNow = new Date();
-    const eligibleJam = unsubmittedJams.find((jam) =>
-      isJamAwaitingSubmission(
+    const openJams = unsubmittedJams.filter((jam) =>
+      getGameSubmissionState(
         jam.status,
         parseChallengeTimer(jam.timer),
+        jam.submissions_close_at_deadline,
+        jam.submission_policy_configured,
         false,
+        serverNow,
+      ) === "open",
+    );
+    const automaticJam = openJams.find((jam) =>
+      shouldAutoPromptForGame(
+        "open",
+        parseChallengeTimer(jam.timer),
+        jam.submissions_close_at_deadline,
         serverNow,
       ),
     );
-    const candidate = eligibleJam ?? unsubmittedJams
+    const candidate = automaticJam ?? openJams
       .filter((jam) => parseChallengeTimer(jam.timer))
       .sort((first, second) =>
         new Date(parseChallengeTimer(first.timer)!.endsAt).getTime() -
         new Date(parseChallengeTimer(second.timer)!.endsAt).getTime(),
-      )[0];
+      )[0] ?? openJams[0];
 
     if (candidate) {
       submissionPrompt = {
@@ -81,6 +91,8 @@ export default async function Home() {
         jamTitle: candidate.title,
         status: candidate.status,
         timer: parseChallengeTimer(candidate.timer),
+        submissionsCloseAtDeadline: candidate.submissions_close_at_deadline,
+        submissionPolicyConfigured: candidate.submission_policy_configured,
         minimumCompletedOn: (
           parseChallengeTimer(candidate.timer)?.startsAt ?? candidate.updated_at
         ).slice(0, 10),
@@ -129,6 +141,7 @@ export default async function Home() {
       initialVersion={currentJam?.version ?? 0}
       initialTitle={currentJam?.title ?? null}
       initialRecipeId={currentJam?.mode_id ?? null}
+      initialSubmissionsCloseAtDeadline={currentJam?.submissions_close_at_deadline ?? false}
       isOwner={Boolean(user)}
       submissionPrompt={submissionPrompt}
       dismissalScope={dismissalScope}

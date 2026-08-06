@@ -3,7 +3,9 @@ import { AttemptGameControl } from "@/components/AttemptGameControl";
 import { CompactJamFan } from "@/components/CompactJamFan";
 import { GameSubmissionGate } from "@/components/GameSubmissionGate";
 import { GameThumbnail } from "@/components/GameThumbnail";
+import { LocalDateTime } from "@/components/LocalDateTime";
 import type { AttemptGameSummary } from "@/lib/jamAttempts";
+import type { GameSubmissionState } from "@/lib/gameSubmission";
 import type { ChallengeCardSlot } from "@/types";
 
 export interface AttemptShelfEntry {
@@ -12,6 +14,8 @@ export interface AttemptShelfEntry {
   slots: ChallengeCardSlot[];
   statusLabel: string;
   canSubmit: boolean;
+  canEdit: boolean;
+  submissionState: Exclude<GameSubmissionState, "submitted">;
   outcome: AttemptGameSummary | null;
 }
 
@@ -20,7 +24,10 @@ export interface AwaitingShelfEntry {
   jamSlug: string;
   jamTitle: string;
   slots: ChallengeCardSlot[];
-  expiryLabel: string;
+  canSubmit: boolean;
+  submissionState: GameSubmissionState;
+  statusLabel: string;
+  statusAt: string | null;
   minimumCompletedOn: string;
 }
 
@@ -70,7 +77,7 @@ export function ShelfContent({
                 <div className="shelf-thumbnail shelf-thumbnail-empty"><span>{entry.outcome ? entry.outcome.title : "Shared Jam hand"}</span></div>
                 <h3><Link href={`/jam/${entry.jamSlug}`}>{entry.jamTitle}</Link></h3>
                 <p>{entry.statusLabel}</p>
-                <AttemptGameControl jamSlug={entry.jamSlug} canSubmit={entry.canSubmit} outcome={entry.outcome} />
+                <AttemptGameControl jamSlug={entry.jamSlug} canSubmit={entry.canSubmit} canEdit={entry.canEdit} submissionState={entry.submissionState} outcome={entry.outcome} returnTo={attemptsPage === 1 ? "/shelf#attempts" : `/shelf?attempts=${attemptsPage}#attempts`} />
               </article>
             ))}
           </div> : <p className="creator-page-empty">No attempts are on this page.</p>}
@@ -86,17 +93,17 @@ export function ShelfContent({
 
       {awaiting.length > 0 ? (
         <section className="shelf-section" aria-labelledby="awaiting-title">
-          <h2 id="awaiting-title">Waiting for a game</h2>
+          <h2 id="awaiting-title">Jams without a Game</h2>
           <div className="shelf-grid">
             {awaiting.map((entry) => (
               <article className="shelf-card shelf-card-awaiting" key={entry.challengeId}>
                 <CompactJamFan slots={entry.slots} jamTitle={entry.jamTitle} />
                 <div className="shelf-thumbnail shelf-thumbnail-empty">
-                  <span>Add your finished game</span>
+                  <span>{entry.canSubmit ? "Add your finished Game" : entry.submissionState === "closed" ? "No Game submitted" : "Submission not open"}</span>
                 </div>
                 <h3><Link href={`/jam/${entry.jamSlug}`}>{entry.jamTitle}</Link></h3>
-                <p>{entry.expiryLabel}</p>
-                <GameSubmissionGate
+                <p>{entry.statusAt ? <LocalDateTime prefix={`${entry.statusLabel} `} value={entry.statusAt} /> : entry.statusLabel}</p>
+                {entry.canSubmit ? <GameSubmissionGate
                   challengeId={entry.challengeId}
                   jamSlug={entry.jamSlug}
                   jamTitle={entry.jamTitle}
@@ -104,7 +111,7 @@ export function ShelfContent({
                   automatic={false}
                   dismissalScope={dismissalScope}
                   minimumCompletedOn={entry.minimumCompletedOn}
-                />
+                /> : null}
               </article>
             ))}
           </div>
@@ -113,7 +120,7 @@ export function ShelfContent({
 
       {completed.length > 0 ? (
         <section className="shelf-section" aria-labelledby="completed-title">
-          <h2 id="completed-title">Completed games</h2>
+          <h2 id="completed-title">My Games</h2>
           <div className="shelf-grid">
             {completed.map((entry) => (
               <Link className="shelf-card shelf-card-link" href={`/game/${entry.gameSlug}`} key={entry.gameSlug}>

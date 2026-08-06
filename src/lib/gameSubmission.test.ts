@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getHostSubmissionErrors, isJamAwaitingSubmission, validateGameSubmission } from "./gameSubmission";
+import { getGameSubmissionState, getHostSubmissionErrors, shouldAutoPromptForGame, validateGameSubmission } from "./gameSubmission";
 
 const validInput = {
   title: "One Button Weekend",
@@ -69,28 +69,45 @@ describe("validateGameSubmission", () => {
   });
 });
 
-describe("isJamAwaitingSubmission", () => {
+describe("game submission windows", () => {
   const now = new Date("2026-07-28T12:00:00.000Z");
+  const activeTimer = { startsAt: "2026-07-28T10:00:00.000Z", endsAt: "2026-07-28T13:00:00.000Z" };
+  const expiredTimer = { startsAt: "2026-07-28T10:00:00.000Z", endsAt: "2026-07-28T12:00:00.000Z" };
 
-  it("accepts expired and untimed finalised Jams", () => {
-    expect(isJamAwaitingSubmission("finalised", null, false, now)).toBe(true);
-    expect(isJamAwaitingSubmission(
-      "finalised",
-      { endsAt: "2026-07-28T11:59:59.000Z" },
-      false,
-      now,
-    )).toBe(true);
+  it("opens active and untimed finalised Jams", () => {
+    expect(getGameSubmissionState("finalised", null, false, true, false, now)).toBe("open");
+    expect(getGameSubmissionState("finalised", activeTimer, true, true, false, now)).toBe("open");
   });
 
-  it("rejects active, mutable, and submitted Jams", () => {
-    expect(isJamAwaitingSubmission(
-      "finalised",
-      { endsAt: "2026-07-28T12:00:01.000Z" },
-      false,
-      now,
-    )).toBe(false);
-    expect(isJamAwaitingSubmission("current", null, false, now)).toBe(false);
-    expect(isJamAwaitingSubmission("finalised", null, true, now)).toBe(false);
+  it("closes locked Jams at the exact deadline", () => {
+    expect(getGameSubmissionState("finalised", expiredTimer, true, true, false, new Date("2026-07-28T11:59:59.999Z"))).toBe("open");
+    expect(getGameSubmissionState("finalised", expiredTimer, true, true, false, now)).toBe("closed");
+  });
+
+  it("keeps unlocked Jams open after the deadline", () => {
+    const state = getGameSubmissionState("finalised", expiredTimer, false, true, false, now);
+    expect(state).toBe("open");
+    expect(shouldAutoPromptForGame(state, expiredTimer, false, now)).toBe(true);
+  });
+
+  it("does not auto-prompt while active or when late submissions are locked", () => {
+    expect(shouldAutoPromptForGame("open", activeTimer, false, now)).toBe(false);
+    expect(shouldAutoPromptForGame("closed", expiredTimer, true, now)).toBe(false);
+  });
+
+  it("preserves automatic prompts for untimed Jams", () => {
+    expect(shouldAutoPromptForGame("open", null, false, now)).toBe(true);
+  });
+
+  it("rejects scheduled, mutable, and submitted Jams", () => {
+    expect(getGameSubmissionState("finalised", { startsAt: "2026-07-28T12:00:01.000Z", endsAt: "2026-07-28T13:00:00.000Z" }, true, true, false, now)).toBe("not_started");
+    expect(getGameSubmissionState("current", null, false, true, false, now)).toBe("closed");
+    expect(getGameSubmissionState("finalised", null, false, true, true, now)).toBe("submitted");
+  });
+
+  it("preserves the old after-deadline opening rule for existing Jams", () => {
+    expect(getGameSubmissionState("finalised", activeTimer, false, false, false, now)).toBe("not_started");
+    expect(getGameSubmissionState("finalised", expiredTimer, false, false, false, now)).toBe("open");
   });
 });
 

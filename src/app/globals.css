@@ -1450,6 +1450,10 @@ button,
   gap: 0.2rem;
 }
 
+.submission-deadline-consent { border-color: rgba(255, 211, 107, 0.55); }
+.submission-deadline-consent strong { color: #ffd36b; }
+.submission-policy-note { color: var(--muted); font-weight: 800; margin: -0.5rem auto 1rem; max-width: 34rem; text-align: center; }
+
 .attempt-game-page { place-items: start center; }
 .attempt-game-form { background: #f5efdf; border: 3px solid var(--ink-dark); border-radius: 0.8rem; box-shadow: 0.65rem 0.75rem 0 rgba(5, 21, 13, 0.45); color: var(--ink-dark); max-width: 46rem; padding: clamp(1rem, 4vw, 2.25rem); width: 100%; }
 .attempt-game-form h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 0.9; }
@@ -1459,6 +1463,10 @@ button,
 .game-provenance strong { font-family: var(--font-protest), Impact, sans-serif; font-size: 1.4rem; text-transform: uppercase; }
 .game-creator-byline { color: var(--muted); }
 .game-creator-byline a { color: inherit; }
+.game-edit-action { display: inline-flex; margin-top: 1rem; }
+.submission-closed-panel { display: grid; gap: 1rem; justify-items: center; text-align: center; }
+.submission-closed-panel h1 { margin: 0; }
+.game-edit-form { max-height: none; overflow: visible; }
 
 .participation-ticket {
   background: #f5efdf;
@@ -1785,12 +1793,18 @@ button,
     max-height: calc(100vh - 1rem);
   }
 
+  .game-edit-form {
+    max-height: none;
+    overflow: visible;
+  }
+
   .dialog-actions {
     align-items: stretch;
     flex-direction: column-reverse;
   }
 
-  .dialog-actions button {
+  .dialog-actions > a,
+  .dialog-actions > button {
     min-height: 2.75rem;
     width: 100%;
   }

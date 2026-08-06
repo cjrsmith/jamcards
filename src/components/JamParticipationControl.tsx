@@ -88,6 +88,8 @@ function participationTitle(state: ParticipationContext["state"]) {
 function participationCopy(context: ParticipationContext) {
   if (context.state === "joined" && context.hasOutcome) return "Your Game is saved. Manage its public visibility from your Shelf.";
   if (context.state === "joined" && context.canSubmit) return "This attempt is ready for the Game you made from this hand.";
+  if (context.state === "joined" && context.submissionState === "closed") return "The submission deadline has passed. This attempt can no longer accept a Game.";
+  if (context.state === "joined" && context.submissionState === "not_started") return "Game submissions open when this Jam starts.";
   if (context.state === "joined") return "This attempt uses the host's fixed cards and shared deadline.";
   if (context.state === "left") return "The Jam remains available to inspect, but this attempt cannot be rejoined.";
   if (context.state === "unavailable") return "This Jam is not currently accepting new attempts.";

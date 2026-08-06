@@ -16,6 +16,7 @@ interface GameSubmissionDialogProps {
   jamTitle: string;
   open: boolean;
   minimumCompletedOn: string;
+  submissionOpen: boolean;
   onClose: () => void;
 }
 
@@ -24,6 +25,7 @@ export function GameSubmissionDialog({
   jamTitle,
   open,
   minimumCompletedOn,
+  submissionOpen,
   onClose,
 }: GameSubmissionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,6 +60,13 @@ export function GameSubmissionDialog({
     }
   }, [localToday, open]);
 
+  useEffect(() => {
+    if (open && !submissionOpen) {
+      setErrors({ form: "The submission deadline has passed. Your Game was not added." });
+      window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
+    }
+  }, [open, submissionOpen]);
+
   function closeDialog() {
     if (!isSubmitting) {
       dialogRef.current?.close();
@@ -67,6 +76,11 @@ export function GameSubmissionDialog({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!submissionOpen) {
+      setErrors({ form: "The submission deadline has passed. Your Game was not added." });
+      window.requestAnimationFrame(() => errorSummaryRef.current?.focus());
+      return;
+    }
     setErrors({});
     setIsSubmitting(true);
 
@@ -124,9 +138,9 @@ export function GameSubmissionDialog({
     >
       <form className="game-submission-form" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} inert={isSubmitting}>
         <header>
-          <p className="stage-kicker">Add your game</p>
-          <h2 id={`${id}-title`}>{jamTitle} is waiting for its game.</h2>
-          <p>The information you publish here will be visible on the public Game page.</p>
+          <p className="stage-kicker">Add your Game</p>
+          <h2 id={`${id}-title`}>Add a Game for {jamTitle}.</h2>
+          <p>It will appear on the public Game page. You can edit it while this Jam accepts submissions.</p>
         </header>
 
         {Object.values(errors).some(Boolean) ? (
@@ -251,8 +265,8 @@ export function GameSubmissionDialog({
           <button className="text-action" type="button" disabled={isSubmitting} onClick={closeDialog}>
             Not now
           </button>
-          <button className="primary-action" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Adding..." : "Add game"}
+          <button className="primary-action" type="submit" disabled={isSubmitting || !submissionOpen}>
+            {isSubmitting ? "Adding..." : "Add Game"}
           </button>
         </div>
       </form>

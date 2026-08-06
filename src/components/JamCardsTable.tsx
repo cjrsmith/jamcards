@@ -29,7 +29,7 @@ import { defaultRecipe, getRecipeById } from "@/data/recipes";
 import { getChallengeSlotCategories, hasRemainingNonTimeCard } from "@/lib/challenge";
 import type { ParticipationContext } from "@/lib/jamAttempts";
 import type { ChallengeTimer } from "@/lib/challengeTimer";
-import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
+import { getGameSubmissionState, shouldAutoPromptForGame } from "@/lib/gameSubmission";
 import type {
   ChallengeCardSlot,
   ChallengeStatus,
@@ -50,6 +50,7 @@ interface JamCardsTableProps {
   initialNow: string;
   initialTitle: string | null;
   initialRecipeId: string | null;
+  initialSubmissionsCloseAtDeadline: boolean;
   isOwner: boolean;
   submissionPrompt: {
     challengeId: string;
@@ -57,6 +58,8 @@ interface JamCardsTableProps {
     jamTitle: string;
     status: string;
     timer: ChallengeTimer | null;
+    submissionsCloseAtDeadline: boolean;
+    submissionPolicyConfigured: boolean;
     minimumCompletedOn: string;
   } | null;
   dismissalScope: string;
@@ -78,6 +81,7 @@ export function JamCardsTable({
   initialNow,
   initialTitle,
   initialRecipeId,
+  initialSubmissionsCloseAtDeadline,
   isOwner,
   submissionPrompt,
   dismissalScope,
@@ -98,6 +102,7 @@ export function JamCardsTable({
   const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [publishToJamverse, setPublishToJamverse] = useState(false);
+  const [submissionsCloseAtDeadline, setSubmissionsCloseAtDeadline] = useState(initialSubmissionsCloseAtDeadline);
   const [scheduledStartInput, setScheduledStartInput] = useState("");
   const [now, setNow] = useState(() => new Date(initialNow));
   const [isPending, startTransition] = useTransition();
@@ -141,6 +146,7 @@ export function JamCardsTable({
     setJamVersion(initialVersion);
     setJamTitle(initialTitle ?? defaultRecipe.name);
     setRecipeId(initialRecipeId ?? defaultRecipe.id);
+    setSubmissionsCloseAtDeadline(initialSubmissionsCloseAtDeadline);
   }, [
     initialDiscardedCards,
     initialDiscardsRemaining,
@@ -151,6 +157,7 @@ export function JamCardsTable({
     initialVersion,
     initialTitle,
     initialRecipeId,
+    initialSubmissionsCloseAtDeadline,
   ]);
 
   useEffect(() => {
@@ -220,11 +227,21 @@ export function JamCardsTable({
     ? slots.map((slot) => slot.category)
     : getChallengeSlotCategories(activeRecipe);
   const jamState = getJamState(challengeStatus, challengeTimer, now);
-  const awaitingSubmission = submissionPrompt
-    ? isJamAwaitingSubmission(
+  const submissionState = submissionPrompt
+    ? getGameSubmissionState(
         submissionPrompt.status,
         submissionPrompt.timer,
+        submissionPrompt.submissionsCloseAtDeadline,
+        submissionPrompt.submissionPolicyConfigured,
         false,
+        now,
+      )
+    : "closed";
+  const automaticSubmissionPrompt = submissionPrompt
+    ? shouldAutoPromptForGame(
+        submissionState,
+        submissionPrompt.timer,
+        submissionPrompt.submissionsCloseAtDeadline,
         now,
       )
     : false;
@@ -256,6 +273,7 @@ export function JamCardsTable({
           setJamVersion(result.version);
           setJamTitle(result.title);
           setRecipeId(result.recipeId);
+          setSubmissionsCloseAtDeadline(result.submissionsCloseAtDeadline);
 
           if (clearSelection) {
             setSelectedPosition(null);
@@ -318,9 +336,14 @@ export function JamCardsTable({
     const directoryNotice = publishToJamverse
       ? " It and any game you publish for it will be discoverable in Jamverse."
       : " It will remain available by direct link only.";
+    const submissionNotice = !timeSlot?.card
+      ? " This untimed Jam will keep Game submissions and edits open."
+      : submissionsCloseAtDeadline
+        ? " Game submissions and edits will close when the timer expires."
+        : " Game submissions and edits will remain open after the timer expires.";
     const confirmed = await confirmAction({
       title: `${verb} this Jam?`,
-      message: `Its cards cannot be changed afterward.${directoryNotice}`,
+      message: `Its cards and submission policy cannot be changed afterward.${submissionNotice}${directoryNotice}`,
       confirmLabel: `${verb} Jam`,
       variant: "destructive",
     });
@@ -329,7 +352,7 @@ export function JamCardsTable({
     }
 
     performMutation(
-      () => finaliseCurrentChallenge(jamVersion, publishToJamverse),
+      () => finaliseCurrentChallenge(jamVersion, publishToJamverse, Boolean(timeSlot?.card && submissionsCloseAtDeadline)),
       true,
       (result) => router.push(`/jam/${result.slug}`),
       verb === "Schedule" ? "Scheduling..." : "Starting...",
@@ -394,6 +417,7 @@ export function JamCardsTable({
                   true,
                   () => {
                     setPublishToJamverse(false);
+                    setSubmissionsCloseAtDeadline(false);
                     window.requestAnimationFrame(() => {
                       document.getElementById("jam-title")?.focus();
                     });
@@ -428,6 +452,15 @@ export function JamCardsTable({
         </header>
 
         {challengeTimer ? <JamFlipClock timer={challengeTimer} now={now} /> : null}
+        {challengeStatus === "finalised" ? (
+          <p className="submission-policy-note">
+            {!challengeTimer
+              ? "This untimed Jam keeps Game submissions and edits open."
+              : submissionsCloseAtDeadline
+                ? "Game submissions and edits close when the timer expires."
+                : "Game submissions and edits stay open after the deadline."}
+          </p>
+        ) : null}
 
         <ol className="jam-hand" aria-label="Jam cards">
           {slots.map((slot) => (
@@ -504,6 +537,7 @@ export function JamCardsTable({
             </div>
 
             {timeSlot?.card ? (
+              <>
               <form className="schedule-form" action={setTimerStart}>
                 <label htmlFor="startsAt">Start date and time <RequiredMark /></label>
                 <RequiredFieldNote className="schedule-required-note" />
@@ -530,6 +564,19 @@ export function JamCardsTable({
                   </button>
                 ) : null}
               </form>
+              <label className="jamverse-consent submission-deadline-consent">
+                <input
+                  type="checkbox"
+                  checked={submissionsCloseAtDeadline}
+                  disabled={isPending}
+                  onChange={(event) => setSubmissionsCloseAtDeadline(event.target.checked)}
+                />
+                <span>
+                  <strong>Close Game submissions at the deadline</strong>
+                  <small>Games can be added and edited while the Jam is active. When time expires, both actions close.</small>
+                </span>
+              </label>
+              </>
             ) : null}
 
             <label className="jamverse-consent">
@@ -577,6 +624,7 @@ export function JamCardsTable({
                       setJamTitle(defaultRecipe.name);
                       setRecipeId(defaultRecipe.id);
                       setPublishToJamverse(false);
+                      setSubmissionsCloseAtDeadline(false);
                       window.requestAnimationFrame(() => {
                         document.getElementById("empty-jam-title")?.focus();
                       });
@@ -598,11 +646,12 @@ export function JamCardsTable({
         {isOwner && submissionPrompt ? (
           <div className="game-submission-gate">
             <GameSubmissionGate
+              key={submissionPrompt.challengeId}
               challengeId={submissionPrompt.challengeId}
               jamSlug={submissionPrompt.jamSlug}
               jamTitle={submissionPrompt.jamTitle}
-              eligible={awaitingSubmission}
-              automatic={view === "home"}
+              eligible={submissionState === "open"}
+              automatic={view === "home" && automaticSubmissionPrompt}
               dismissalScope={dismissalScope}
               minimumCompletedOn={submissionPrompt.minimumCompletedOn}
             />

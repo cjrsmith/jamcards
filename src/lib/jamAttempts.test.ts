@@ -3,10 +3,10 @@ import { parseAttemptsPage, parseParticipationContext, safeReturnPath } from "@/
 
 describe("participation context", () => {
   it("parses a joined context", () => {
-    expect(parseParticipationContext({ state: "joined", can_leave: true, can_submit: true, has_outcome: false, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, canSubmit: true, hasOutcome: false, evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
+    expect(parseParticipationContext({ state: "joined", can_leave: true, can_submit: true, can_edit: false, has_outcome: false, submission_state: "open", evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toEqual({ state: "joined", canLeave: true, canSubmit: true, canEdit: false, hasOutcome: false, submissionState: "open", evaluatedAt: "2026-07-30T12:00:00Z", nextBoundaryAt: null });
   });
   it("rejects unknown states", () => {
-    expect(parseParticipationContext({ state: "private", can_leave: false, can_submit: false, has_outcome: false, evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
+    expect(parseParticipationContext({ state: "private", can_leave: false, can_submit: false, can_edit: false, has_outcome: false, submission_state: "closed", evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null })).toBeNull();
   });
 });
 
@@ -22,11 +22,11 @@ describe("attempt outcome projection", () => {
     const page = parseAttemptsPage({
       attempts: [{
         jam_slug: "jam-abc", jam_title: "A Jam", mode_id: "tiny-challenge", cards: [], timer: null,
-        joined_at: "2026-07-30T10:00:00Z", lifecycle: "active", can_submit: false,
+        joined_at: "2026-07-30T10:00:00Z", lifecycle: "active", can_submit: false, can_edit: true, submission_state: "open",
         minimum_completed_on: "2026-07-30", outcome: {
           slug: "outcome-abc", title: "A Game", completed_on: "2026-07-30", thumbnail_url: null,
           submitted_at: "2026-07-30T12:00:00Z", published: false, publication_intent: true,
-          moderation_status: "blocked",
+          moderation_status: "blocked", content_version: 2,
         },
       }],
       evaluated_at: "2026-07-30T12:00:00Z", next_boundary_at: null,

@@ -67,20 +67,40 @@ export function validateGameSubmission(
   };
 }
 
-export function isJamAwaitingSubmission(
+export type GameSubmissionState = "not_started" | "open" | "closed" | "submitted";
+
+export function getGameSubmissionState(
   status: string,
-  timer: { endsAt: string } | null,
+  timer: { startsAt: string; endsAt: string } | null,
+  closesAtDeadline: boolean,
+  policyConfigured: boolean,
   hasSubmission: boolean,
   now: Date,
-) {
+): GameSubmissionState {
   if (status !== "finalised" || hasSubmission) {
-    return false;
+    return hasSubmission ? "submitted" : "closed";
   }
 
   if (!timer) {
-    return true;
+    return "open";
   }
 
+  const startsAt = new Date(timer.startsAt);
+  const endsAt = new Date(timer.endsAt);
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) return "closed";
+  if (now < startsAt) return "not_started";
+  if (!policyConfigured && now < endsAt) return "not_started";
+  return closesAtDeadline && now >= endsAt ? "closed" : "open";
+}
+
+export function shouldAutoPromptForGame(
+  state: GameSubmissionState,
+  timer: { endsAt: string } | null,
+  closesAtDeadline: boolean,
+  now: Date,
+) {
+  if (state !== "open" || closesAtDeadline) return false;
+  if (!timer) return true;
   const endsAt = new Date(timer.endsAt);
   return !Number.isNaN(endsAt.getTime()) && now >= endsAt;
 }
@@ -193,14 +213,20 @@ function isCalendarDate(value: string) {
 export function getHostSubmissionErrors(code: unknown): Record<string, string> {
   if (code === "AUTH_REQUIRED") return { form: "Sign in to add a Game." };
   if (code === "JAM_NOT_ELIGIBLE") return { form: "This Jam is no longer eligible for a host Game." };
-  if (code === "TIMED_JAM_NOT_EXPIRED") return { form: "This timed Jam is still active. Add the Game after its deadline." };
+  if (code === "ATTEMPT_NOT_ELIGIBLE") return { form: "This attempt cannot accept a Game." };
+  if (code === "JAM_NOT_STARTED") return { form: "Game submissions open when this Jam starts." };
+  if (code === "SUBMISSIONS_CLOSED") return { form: "The submission deadline has passed." };
+  if (code === "VERSION_CONFLICT") return { form: "This Game changed elsewhere. Reload it before saving again." };
+  if (code === "GAME_NOT_FOUND") return { form: "This Game is not available to edit." };
   if (code === "INVALID_COMPLETION_DATE") return { completedOn: "Choose a valid completion date." };
   if (code === "COMPLETION_DATE_IN_FUTURE") return { completedOn: "The completion date cannot be in the future." };
   if (code === "COMPLETION_DATE_BEFORE_JAM") return { completedOn: "The completion date cannot be before this Jam started." };
+  if (code === "COMPLETION_DATE_BEFORE_ATTEMPT") return { completedOn: "The completion date cannot be before this attempt started." };
   if (code === "INVALID_TITLE") return { title: "Enter a title of 120 characters or fewer." };
   if (code === "INVALID_GAME_URL") return { gameUrl: "Enter a public HTTPS Game or project URL." };
   if (code === "INVALID_SOURCE_URL") return { sourceUrl: "Enter a public HTTPS source URL." };
   if (code === "INVALID_DESCRIPTION") return { description: "Enter a description of 4,000 characters or fewer." };
   if (code === "INVALID_THUMBNAIL_URL") return { thumbnailUrl: "Use an HTTPS image hosted by Itch.io or GitHub." };
+  if (code === "THUMBNAIL_NOT_SUPPORTED") return { thumbnailUrl: "Participant Games do not support thumbnails yet." };
   return { form: "The Game could not be added. Please try again." };
 }

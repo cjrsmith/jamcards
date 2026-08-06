@@ -4,7 +4,7 @@ import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { ShelfContent, type AttemptShelfEntry, type AwaitingShelfEntry, type CompletedShelfEntry } from "@/components/ShelfContent";
 import { getRecipeById } from "@/data/recipes";
 import { parseChallengeTimer } from "@/lib/challengeTimer";
-import { isJamAwaitingSubmission } from "@/lib/gameSubmission";
+import { getGameSubmissionState } from "@/lib/gameSubmission";
 import { parseAttemptsPage } from "@/lib/jamAttempts";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ export default async function ShelfPage({ searchParams }: { searchParams: Promis
   const [{ data: jams, error: jamsError }, { data: games, error: gamesError }, { data: attemptsData, error: attemptsError }] = await Promise.all([
     supabase
       .from("challenges")
-      .select("id, slug, title, mode_id, cards, timer, status, updated_at")
+      .select("id, slug, title, mode_id, cards, timer, status, updated_at, submissions_close_at_deadline, submission_policy_configured")
       .eq("owner_id", user.id)
       .eq("status", "finalised")
       .order("updated_at", { ascending: false }),
@@ -57,6 +57,8 @@ export default async function ShelfPage({ searchParams }: { searchParams: Promis
       slots: fromPersistedChallengeCards(attempt.cards, recipe),
       statusLabel: formatAttemptStatus(attempt.lifecycle, attempt.timer),
       canSubmit: attempt.canSubmit,
+      canEdit: attempt.canEdit,
+      submissionState: attempt.submissionState,
       outcome: attempt.outcome,
     }];
   });
@@ -93,24 +95,37 @@ export default async function ShelfPage({ searchParams }: { searchParams: Promis
 
     const timer = parseChallengeTimer(jam.timer);
 
-    if (timer && new Date(timer.endsAt) > now) {
-      if (!nextExpiry || new Date(timer.endsAt) < new Date(nextExpiry)) {
-        nextExpiry = timer.endsAt;
+    for (const boundary of timer ? [timer.startsAt, timer.endsAt] : []) {
+      if (new Date(boundary) > now && (!nextExpiry || new Date(boundary) < new Date(nextExpiry))) {
+        nextExpiry = boundary;
       }
     }
 
-    if (isJamAwaitingSubmission(jam.status, timer, false, now)) {
-      awaiting.push({
-        challengeId: jam.id,
-        jamSlug: jam.slug,
-        jamTitle: jam.title,
-        slots,
-        expiryLabel: timer
-          ? `Time expired ${formatDateTime(timer.endsAt)}`
-          : "Untimed Jam waiting for its game",
-        minimumCompletedOn: (timer?.startsAt ?? jam.updated_at).slice(0, 10),
-      });
-    }
+    const submissionState = getGameSubmissionState(
+      jam.status,
+      timer,
+      jam.submissions_close_at_deadline,
+      jam.submission_policy_configured,
+      false,
+      now,
+    );
+    const hostSubmissionStatus = formatHostSubmissionStatus(
+      submissionState,
+      timer,
+      jam.submissions_close_at_deadline,
+      now,
+    );
+    awaiting.push({
+      challengeId: jam.id,
+      jamSlug: jam.slug,
+      jamTitle: jam.title,
+      slots,
+      canSubmit: submissionState === "open",
+      submissionState,
+      statusLabel: hostSubmissionStatus.label,
+      statusAt: hostSubmissionStatus.at,
+      minimumCompletedOn: (timer?.startsAt ?? jam.updated_at).slice(0, 10),
+    });
   }
 
   completed.sort((first, second) => {
@@ -152,4 +167,18 @@ function formatAttemptStatus(lifecycle: string, timer: ReturnType<typeof parseCh
   if (lifecycle === "active") return timer ? `Ends ${formatDateTime(timer.endsAt)}` : "Untimed · no deadline";
   if (lifecycle === "completed") return "Host game completed";
   return "Time expired";
+}
+
+function formatHostSubmissionStatus(
+  state: ReturnType<typeof getGameSubmissionState>,
+  timer: ReturnType<typeof parseChallengeTimer>,
+  closesAtDeadline: boolean,
+  now: Date,
+) {
+  if (state === "not_started" && timer) return { label: "Submissions open", at: timer.startsAt };
+  if (state === "closed" && timer) return { label: "Submission closed", at: timer.endsAt };
+  if (!timer) return { label: "Untimed Jam · submissions are open", at: null };
+  if (closesAtDeadline) return { label: "Submissions close", at: timer.endsAt };
+  if (new Date(timer.endsAt) <= now) return { label: "Deadline passed · late submissions are open", at: null };
+  return { label: "Submissions stay open after the deadline", at: null };
 }

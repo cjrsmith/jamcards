@@ -25,7 +25,7 @@ import type { ChallengeStatus } from "@/types";
 
 const staleJamMessage = "This Jam changed elsewhere. Refresh before trying again.";
 const currentJamColumns =
-  "id, slug, title, mode_id, cards, discarded_cards, timer, status, rerolls_remaining, version" as const;
+  "id, slug, title, mode_id, cards, discarded_cards, timer, status, rerolls_remaining, version, submissions_close_at_deadline" as const;
 
 export async function dealJam(recipeId: string, requestedTitle: string) {
   const recipe = typeof recipeId === "string" ? getRecipeById(recipeId) : null;
@@ -327,9 +327,10 @@ export async function saveChallengeTimer(
 export async function finaliseCurrentChallenge(
   expectedVersion: number,
   publishToJamverse: boolean,
+  submissionsCloseAtDeadline: boolean,
 ) {
-  if (typeof publishToJamverse !== "boolean") {
-    return jamFailure("Choose whether to list this Jam in Jamverse.");
+  if (typeof publishToJamverse !== "boolean" || typeof submissionsCloseAtDeadline !== "boolean") {
+    return jamFailure("Choose valid Jam publication and submission settings.");
   }
 
   const context = await getOwnedCurrentJam(expectedVersion);
@@ -349,11 +350,13 @@ export async function finaliseCurrentChallenge(
   const timer = parseChallengeTimer(jam.timer) ?? (
     durationHours ? createChallengeTimer(new Date().toISOString(), durationHours) : null
   );
+  const closesAtDeadline = Boolean(timer && submissionsCloseAtDeadline);
   const { data, error } = await supabase.rpc("finalise_current_jam", {
     p_challenge_id: jam.id,
     p_expected_version: expectedVersion,
     p_timer: timer as unknown as Json | null,
     p_publish_to_jamverse: publishToJamverse,
+    p_submissions_close_at_deadline: closesAtDeadline,
   });
 
   if (error) {
@@ -499,6 +502,7 @@ function jamSuccess(
     status: string;
     rerolls_remaining: number;
     version: number;
+    submissions_close_at_deadline: boolean;
   },
   message: string,
 ) {
@@ -520,6 +524,7 @@ function jamSuccess(
     status: jam.status as ChallengeStatus,
     slug: jam.slug,
     version: jam.version,
+    submissionsCloseAtDeadline: jam.submissions_close_at_deadline,
   };
 }
 
@@ -545,6 +550,7 @@ function jamFailure(message: string) {
     status: null,
     slug: null,
     version: null,
+    submissionsCloseAtDeadline: null,
   };
 }
 

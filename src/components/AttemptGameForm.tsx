@@ -31,7 +31,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   async function submit() {
     const confirmed = await confirmAction({
       title: "Save this Game privately?",
-      message: "Its details cannot be edited in this version.",
+      message: "You can edit it while this Jam's submission window remains open. Publishing is a separate action.",
       confirmLabel: "Save privately",
     });
     if (!confirmed) return;
@@ -60,7 +60,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const completedOnMinimum = completionDateInputMinimum(minimumCompletedOn);
   return (
     <form className="game-submission-form attempt-game-form" action={submit} noValidate>
-      <header><p className="stage-kicker">Your attempt</p><h1>Add the Game you made.</h1><p>From {jamTitle}. Review carefully: it is saved privately and cannot yet be edited. Publishing is a separate action.</p></header>
+      <header><p className="stage-kicker">Your attempt</p><h1>Add the Game you made.</h1><p>From {jamTitle}. It is saved privately and can be edited while submissions remain open. Publishing is a separate action.</p></header>
       {Object.keys(errors).length ? <div ref={errorRef} className="form-error-summary" role="alert" tabIndex={-1}>{errors.form ?? "Check the highlighted fields."}</div> : null}
       <RequiredFieldNote />
       <Field label="Game title" name="title" value={values.title} error={errors.title} required onChange={field} />

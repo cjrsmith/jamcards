@@ -1,9 +1,10 @@
 import { LoadingLink as Link } from "@/components/LoadingLink";
 import { notFound } from "next/navigation";
 import { GameThumbnail } from "@/components/GameThumbnail";
+import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { PhysicalJamCard } from "@/components/PhysicalJamCard";
 import { getRecipeById } from "@/data/recipes";
-import { parsePublicGamePage } from "@/lib/gamePage";
+import { parseGameEditContext, parsePublicGamePage } from "@/lib/gamePage";
 import { fromPersistedChallengeCards } from "@/lib/persistedChallenge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,10 @@ interface GamePageProps {
 export default async function GamePage({ params }: GamePageProps) {
   const { slug } = await params;
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("get_public_game_page", { p_slug: slug });
+  const [{ data, error }, { data: { user } }] = await Promise.all([
+    supabase.rpc("get_public_game_page", { p_slug: slug }),
+    supabase.auth.getUser(),
+  ]);
 
   if (error) {
     throw new Error("The game could not be loaded.");
@@ -27,6 +31,12 @@ export default async function GamePage({ params }: GamePageProps) {
   }
 
   const recipe = getRecipeById(game.modeId);
+  let editContext = null;
+  if (user) {
+    const { data: editData, error: editError } = await supabase.rpc("get_my_game_edit_context", { p_game_slug: slug });
+    if (editError) throw new Error("The Game ownership state could not be loaded.");
+    editContext = parseGameEditContext(editData);
+  }
 
   if (!recipe) {
     notFound();
@@ -40,10 +50,12 @@ export default async function GamePage({ params }: GamePageProps) {
 
   return (
     <main id="main-content" className="game-page">
+      {editContext ? <BoundaryAutoRefresh refreshAt={editContext.nextBoundaryAt} initialNow={editContext.evaluatedAt} /> : null}
       <header className="game-header">
         <p className="stage-kicker">{game.gameKind === "participant" ? "Made from an attempt" : "Host Game"} · Completed {formatDate(game.completedOn)}</p>
         <h1>{game.gameTitle}</h1>
         {game.creator ? <p className="game-creator-byline">By <Link href={`/creator/${game.creator.handle}`}>{game.creator.displayName}</Link></p> : null}
+        {editContext?.canEdit ? <Link className="secondary-action game-edit-action" href={`/game/${game.gameSlug}/edit`}>Edit Game</Link> : null}
       </header>
 
       {game.gameKind === "participant" ? <aside className="game-provenance"><strong>Made from an attempt</strong><span>An independent Game made from the source Jam hand.</span></aside> : null}

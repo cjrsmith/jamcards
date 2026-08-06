@@ -39,7 +39,7 @@ export function GameSubmissionGate({
     }
   }, [automatic, dismissalKey, eligible]);
 
-  if (!eligible) {
+  if (!eligible && !open) {
     return null;
   }
 
@@ -54,14 +54,15 @@ export function GameSubmissionGate({
 
   return (
     <>
-      <button className="primary-action" type="button" onClick={() => setOpen(true)}>
-        Add game
-      </button>
+      {eligible ? <button className="primary-action" type="button" onClick={() => setOpen(true)}>
+        Add Game
+      </button> : null}
       <GameSubmissionDialog
         challengeId={challengeId}
         jamTitle={jamTitle}
         open={open}
         minimumCompletedOn={minimumCompletedOn}
+        submissionOpen={eligible}
         onClose={dismiss}
       />
     </>

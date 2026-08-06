@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: mocks.createSupabaseServerClient }));
 
-import { submitGame } from "./game-actions";
+import { submitGame, updateGame } from "./game-actions";
 import { createAttemptGame } from "./attempt-game-actions";
 
 const base = {
@@ -28,7 +28,9 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "123e4567-e89b-42d3-a456-426614174000" } }, error: null });
   mocks.rpc.mockImplementation(async (name: string) => name === "submit_host_game"
     ? { data: { ok: true, game_slug: "game-example", jam_slug: "jam-example" }, error: null }
-    : { data: { slug: "outcome-example" }, error: null });
+    : name === "update_owned_game"
+      ? { data: { ok: true, game_slug: "game-1234567890abcdef12345678", jam_slug: "jam-example", updated: true, published: true }, error: null }
+      : { data: { ok: true, game_slug: "outcome-example" }, error: null });
 });
 afterAll(() => vi.useRealTimers());
 
@@ -69,5 +71,20 @@ describe("local completion date actions", () => {
     if (result.ok) throw new Error("Expected the host submission to fail");
     expect(result.errors.completedOn).toBeDefined();
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("updates an owned Game with an optimistic content version", async () => {
+    const result = await updateGame({
+      ...base,
+      gameSlug: "game-1234567890abcdef12345678",
+      contentVersion: 2,
+      thumbnailUrl: "",
+      localToday: "2026-08-03",
+    });
+    expect(result.ok).toBe(true);
+    expect(mocks.rpc).toHaveBeenCalledWith("update_owned_game", expect.objectContaining({
+      p_game_slug: "game-1234567890abcdef12345678",
+      p_expected_content_version: 2,
+    }));
   });
 });

@@ -1,4 +1,5 @@
 import { parseChallengeTimer, type ChallengeTimer } from "@/lib/challengeTimer";
+import type { GameSubmissionState } from "@/lib/gameSubmission";
 
 export type ParticipationState = "sign_in" | "host" | "available" | "joined" | "left" | "unavailable";
 
@@ -6,7 +7,9 @@ export interface ParticipationContext {
   state: ParticipationState;
   canLeave: boolean;
   canSubmit: boolean;
+  canEdit: boolean;
   hasOutcome: boolean;
+  submissionState: Exclude<GameSubmissionState, "submitted">;
   evaluatedAt: string;
   nextBoundaryAt: string | null;
 }
@@ -20,6 +23,7 @@ export interface AttemptGameSummary {
   published: boolean;
   publicationIntent: boolean;
   moderationStatus: "visible" | "blocked";
+  contentVersion: number;
 }
 
 export interface JamAttemptRow {
@@ -31,15 +35,17 @@ export interface JamAttemptRow {
   joinedAt: string;
   lifecycle: "upcoming" | "active" | "expired";
   canSubmit: boolean;
+  canEdit: boolean;
+  submissionState: Exclude<GameSubmissionState, "submitted">;
   minimumCompletedOn: string;
   outcome: AttemptGameSummary | null;
 }
 
 export function parseParticipationContext(value: unknown): ParticipationContext | null {
-  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || typeof value.can_submit !== "boolean" || typeof value.has_outcome !== "boolean" || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
+  if (!isRecord(value) || !isState(value.state) || typeof value.can_leave !== "boolean" || typeof value.can_submit !== "boolean" || typeof value.can_edit !== "boolean" || typeof value.has_outcome !== "boolean" || !isSubmissionState(value.submission_state) || !isDate(value.evaluated_at) || !isNullableDate(value.next_boundary_at)) {
     return null;
   }
-  return { state: value.state, canLeave: value.can_leave, canSubmit: value.can_submit, hasOutcome: value.has_outcome, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
+  return { state: value.state, canLeave: value.can_leave, canSubmit: value.can_submit, canEdit: value.can_edit, hasOutcome: value.has_outcome, submissionState: value.submission_state, evaluatedAt: value.evaluated_at, nextBoundaryAt: value.next_boundary_at };
 }
 
 export function parseAttemptsPage(value: unknown) {
@@ -53,7 +59,8 @@ export function parseAttemptsPage(value: unknown) {
       typeof attempt.jam_title !== "string" || typeof attempt.mode_id !== "string" ||
       !Array.isArray(attempt.cards) || !isDate(attempt.joined_at) ||
       !["upcoming", "active", "expired"].includes(String(attempt.lifecycle)) ||
-      typeof attempt.can_submit !== "boolean" || typeof attempt.minimum_completed_on !== "string"
+      typeof attempt.can_submit !== "boolean" || typeof attempt.can_edit !== "boolean" ||
+      !isSubmissionState(attempt.submission_state) || typeof attempt.minimum_completed_on !== "string"
     ) return [];
 
     const outcome = parseOutcome(attempt.outcome);
@@ -68,6 +75,8 @@ export function parseAttemptsPage(value: unknown) {
       joinedAt: attempt.joined_at,
       lifecycle: attempt.lifecycle as JamAttemptRow["lifecycle"],
       canSubmit: attempt.can_submit,
+      canEdit: attempt.can_edit,
+      submissionState: attempt.submission_state,
       minimumCompletedOn: attempt.minimum_completed_on,
       outcome,
     }];
@@ -94,14 +103,19 @@ function parseOutcome(value: unknown): AttemptGameSummary | null | undefined {
     typeof value.completed_on !== "string" || !isNullableString(value.thumbnail_url) ||
     !isDate(value.submitted_at) || typeof value.published !== "boolean" ||
     typeof value.publication_intent !== "boolean" ||
-    (value.moderation_status !== "visible" && value.moderation_status !== "blocked")) return undefined;
+    (value.moderation_status !== "visible" && value.moderation_status !== "blocked") ||
+    !Number.isInteger(value.content_version) || Number(value.content_version) < 0) return undefined;
   return { slug: value.slug, title: value.title, completedOn: value.completed_on,
     thumbnailUrl: value.thumbnail_url, submittedAt: value.submitted_at, published: value.published,
-    publicationIntent: value.publication_intent, moderationStatus: value.moderation_status };
+    publicationIntent: value.publication_intent, moderationStatus: value.moderation_status,
+    contentVersion: value.content_version as number };
 }
 function isNullableString(value: unknown): value is string | null { return value === null || typeof value === "string"; }
 function isState(value: unknown): value is ParticipationState {
   return ["sign_in", "host", "available", "joined", "left", "unavailable"].includes(String(value));
+}
+function isSubmissionState(value: unknown): value is ParticipationContext["submissionState"] {
+  return value === "not_started" || value === "open" || value === "closed";
 }
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function isDate(value: unknown): value is string { return typeof value === "string" && !Number.isNaN(new Date(value).getTime()); }

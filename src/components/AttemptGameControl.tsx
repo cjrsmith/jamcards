@@ -5,8 +5,9 @@ import { useEffect, useState, useTransition } from "react";
 import { setAttemptGamePublished } from "@/app/attempt-game-actions";
 import { useConfirmationDialog } from "@/components/ConfirmationDialogProvider";
 import type { AttemptGameSummary } from "@/lib/jamAttempts";
+import type { GameSubmissionState } from "@/lib/gameSubmission";
 
-export function AttemptGameControl({ jamSlug, canSubmit, outcome }: { jamSlug: string; canSubmit: boolean; outcome: AttemptGameSummary | null }) {
+export function AttemptGameControl({ jamSlug, canSubmit, canEdit, submissionState, outcome, returnTo }: { jamSlug: string; canSubmit: boolean; canEdit: boolean; submissionState: Exclude<GameSubmissionState, "submitted">; outcome: AttemptGameSummary | null; returnTo: string }) {
   const [publicationIntent, setPublicationIntent] = useState(outcome?.publicationIntent ?? false);
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -16,7 +17,7 @@ export function AttemptGameControl({ jamSlug, canSubmit, outcome }: { jamSlug: s
   if (!outcome) {
     return canSubmit
       ? <Link className="primary-action" href={`/attempt-game/${jamSlug}`}>Add Game</Link>
-      : <small>Game submission unlocks when this attempt is eligible.</small>;
+      : <small>{submissionState === "closed" ? "The submission deadline has passed." : "Game submissions open when the Jam starts."}</small>;
   }
   async function changePublication(next: boolean) {
     const confirmed = await confirmAction({
@@ -44,6 +45,7 @@ export function AttemptGameControl({ jamSlug, canSubmit, outcome }: { jamSlug: s
       <strong>{outcome.title}</strong>
       <span>{outcome.moderationStatus === "blocked" && publicationIntent ? "Publication unavailable" : publicationIntent ? "Published Game" : "Saved privately"}</span>
       {isPublished ? <Link className="secondary-action" href={`/game/${outcome.slug}`}>View public Game</Link> : null}
+      {canEdit ? <Link className="secondary-action" href={`/game/${outcome.slug}/edit?next=${encodeURIComponent(returnTo)}`}>Edit Game</Link> : <small>Game editing is closed.</small>}
       <button className={publicationIntent ? "text-action text-action-danger" : "primary-action"} type="button" disabled={isPending || (!publicationIntent && outcome.moderationStatus === "blocked")} onClick={() => changePublication(!publicationIntent)}>
         {publicationIntent ? "Unpublish Game" : "Publish Game"}
       </button>

@@ -45,11 +45,13 @@ export default async function PublicJamPage({ params, searchParams }: PublicJamP
   const participationContext = parseParticipationContext(participationData);
   const submissionsPage = parsePublicJamSubmissions(submissionsData);
   let jamverseListing = null;
+  let submissionPrompt = null;
+  let isOwner = false;
 
   if (user && jam.status === "finalised") {
     const { data: ownedJam, error: ownerError } = await supabase
       .from("challenges")
-      .select("id")
+      .select("id, updated_at")
       .eq("slug", jam.slug)
       .eq("owner_id", user.id)
       .eq("status", "finalised")
@@ -60,13 +62,24 @@ export default async function PublicJamPage({ params, searchParams }: PublicJamP
     }
 
     if (ownedJam) {
-      const { data: publication, error: publicationError } = await supabase
-        .from("jamverse_publications")
-        .select("unlisted_at, moderation_status")
-        .eq("challenge_id", ownedJam.id)
-        .maybeSingle();
+      isOwner = true;
+      const [
+        { data: publication, error: publicationError },
+        { data: hostGame, error: hostGameError },
+      ] = await Promise.all([
+        supabase
+          .from("jamverse_publications")
+          .select("unlisted_at, moderation_status")
+          .eq("challenge_id", ownedJam.id)
+          .maybeSingle(),
+        supabase
+          .from("games")
+          .select("id")
+          .eq("challenge_id", ownedJam.id)
+          .maybeSingle(),
+      ]);
 
-      if (publicationError) {
+      if (publicationError || hostGameError) {
         throw new Error("The Jamverse listing state could not be loaded.");
       }
 
@@ -78,6 +91,19 @@ export default async function PublicJamPage({ params, searchParams }: PublicJamP
           publication.moderation_status === "visible"
         ),
       };
+      if (!hostGame) {
+        const timer = parseChallengeTimer(jam.timer);
+        submissionPrompt = {
+          challengeId: ownedJam.id,
+          jamSlug: jam.slug,
+          jamTitle: jam.title,
+          status: jam.status,
+          timer,
+          submissionsCloseAtDeadline: jam.submissions_close_at_deadline,
+          submissionPolicyConfigured: jam.submission_policy_configured,
+          minimumCompletedOn: (timer?.startsAt ?? ownedJam.updated_at).slice(0, 10),
+        };
+      }
     }
   }
 
@@ -100,8 +126,9 @@ export default async function PublicJamPage({ params, searchParams }: PublicJamP
       initialVersion={jam.version}
       initialTitle={jam.title}
       initialRecipeId={jam.mode_id}
-      isOwner={false}
-      submissionPrompt={null}
+      initialSubmissionsCloseAtDeadline={jam.submissions_close_at_deadline}
+      isOwner={isOwner}
+      submissionPrompt={submissionPrompt}
       dismissalScope="public"
       jamverseListing={jamverseListing}
       participationContext={participationContext}

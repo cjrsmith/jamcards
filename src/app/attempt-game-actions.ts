@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { isCompletionOnOrAfterUtcMinimum, resolveSubmissionToday } from "@/lib/calendarDate";
-import { validateGameSubmission } from "@/lib/gameSubmission";
+import { getHostSubmissionErrors, validateGameSubmission } from "@/lib/gameSubmission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function createAttemptGame(input: unknown) {
@@ -26,12 +26,15 @@ export async function createAttemptGame(input: unknown) {
     p_source_url: game.sourceUrl, p_completed_on: game.completedOn,
     p_description: game.description, p_thumbnail_url: "", p_local_today: resolvedToday,
   });
-  if (error || !data || typeof data !== "object" || Array.isArray(data) || typeof (data as Record<string, unknown>).slug !== "string") {
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) {
     if (error) console.error("Attempt Game creation failed", { code: error.code });
-    return failure({ form: "This attempt cannot accept a Game yet, or already has one." });
+    return failure({ form: "The Game could not be saved. Please try again." });
   }
-  revalidateOutcomePages((data as Record<string, unknown>).slug as string, values.jamSlug);
-  return { ok: true as const, errors: {}, message: "Game saved privately.", slug: (data as Record<string, unknown>).slug as string };
+  const result = data as Record<string, unknown>;
+  if (result.ok !== true) return failure(getHostSubmissionErrors(result.error_code));
+  if (typeof result.game_slug !== "string") return failure({ form: "The Game could not be saved. Please try again." });
+  revalidateOutcomePages(result.game_slug, values.jamSlug);
+  return { ok: true as const, errors: {}, message: "Game saved privately.", slug: result.game_slug };
 }
 
 export async function setAttemptGamePublished(jamSlug: string, published: boolean) {
