@@ -334,7 +334,7 @@ export function JamCardsTable({
       ? "Schedule"
       : "Start";
     const directoryNotice = publishToJamverse
-      ? " It and any game you publish for it will be discoverable in Jamverse."
+      ? " It and any Games submitted for it will be discoverable in Jamverse."
       : "";
     const submissionNotice = !timeSlot?.card
       ? " This untimed Jam will keep Game submissions and edits open."
@@ -552,7 +552,7 @@ export function JamCardsTable({
               />
               <span>
                 <strong>List this Jam in Jamverse</strong>
-                <small>Its cards, schedule, and any game you publish will enter the public directory.</small>
+                <small>Its cards, schedule, and any Games submitted for it will enter the public directory.</small>
               </span>
             </label>
 

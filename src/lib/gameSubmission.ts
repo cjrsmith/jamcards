@@ -218,7 +218,7 @@ export function getHostSubmissionErrors(code: unknown): Record<string, string> {
   if (code === "SUBMISSIONS_CLOSED") return { form: "The submission deadline has passed." };
   if (code === "VERSION_CONFLICT") return { form: "This Game changed elsewhere. Reload it before saving again." };
   if (code === "GAME_NOT_FOUND") return { form: "This Game is not available to edit." };
-  if (code === "EXISTING_PRIVATE_GAME") return { form: "You already added a private Game for this Jam. Publish or manage it from My Games." };
+  if (code === "EXISTING_PRIVATE_GAME") return { form: "You already added a Game for this Jam. Find it in My Games." };
   if (code === "INVALID_COMPLETION_DATE") return { completedOn: "Choose a valid completion date." };
   if (code === "COMPLETION_DATE_IN_FUTURE") return { completedOn: "The completion date cannot be in the future." };
   if (code === "COMPLETION_DATE_BEFORE_JAM") return { completedOn: "The completion date cannot be before this Jam started." };

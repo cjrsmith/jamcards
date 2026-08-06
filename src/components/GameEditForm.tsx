@@ -11,7 +11,7 @@ import type { GameEditContext } from "@/lib/gamePage";
 
 type EditableField = "title" | "gameUrl" | "sourceUrl" | "completedOn" | "description" | "thumbnailUrl";
 
-export function GameEditForm({ context, returnTo }: { context: GameEditContext; returnTo: string }) {
+export function GameEditForm({ context }: { context: GameEditContext }) {
   const [values, setValues] = useState({
     title: context.gameTitle,
     gameUrl: context.gameUrl,
@@ -46,7 +46,7 @@ export function GameEditForm({ context, returnTo }: { context: GameEditContext; 
         setErrors(result.errors);
         if (result.ok && result.gameSlug) {
           navigating = true;
-          router.push(result.published ? `/game/${result.gameSlug}` : returnTo);
+          router.push(`/game/${result.gameSlug}`);
         } else {
           window.requestAnimationFrame(() => errorRef.current?.focus());
         }
@@ -64,7 +64,7 @@ export function GameEditForm({ context, returnTo }: { context: GameEditContext; 
       <header>
         <p className="stage-kicker">Edit Game</p>
         <h1>Update your Game.</h1>
-        <p>From {context.jamTitle}. {context.published ? "Saved changes appear on its public Game page." : "Saving changes will not publish this Game."}</p>
+        <p>From {context.jamTitle}. Changes appear wherever this Game is visible.</p>
       </header>
       {Object.values(errors).some(Boolean) ? <div ref={errorRef} className="form-error-summary" role="alert" tabIndex={-1}>{errors.form ?? "Check the highlighted fields."}</div> : null}
       <RequiredFieldNote />
@@ -79,7 +79,7 @@ export function GameEditForm({ context, returnTo }: { context: GameEditContext; 
       </label>
       {context.allowsThumbnail ? <Field label="Thumbnail URL (optional)" name="thumbnailUrl" type="url" value={values.thumbnailUrl} error={errors.thumbnailUrl} onChange={setField} /> : null}
       <div className="dialog-actions">
-        <Link className="text-action" href={context.published ? `/game/${context.gameSlug}` : returnTo}>Cancel</Link>
+        <Link className="text-action" href={`/game/${context.gameSlug}`}>Cancel</Link>
         <button className="primary-action" type="submit" disabled={isPending}>{isPending ? "Saving..." : "Save changes"}</button>
       </div>
     </form>

@@ -30,7 +30,7 @@ export function JamverseListingControl({
 
     if (!nextListed && !await confirmAction({
       title: "Remove this Jam from Jamverse?",
-      message: "You can list it again later.",
+      message: "Its submitted Games will leave public Game pages and creator Shelves, but remain available to their creators in My Games. You can list it again later.",
       confirmLabel: "Remove from Jamverse",
       variant: "destructive",
     })) {

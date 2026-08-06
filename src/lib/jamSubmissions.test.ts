@@ -33,7 +33,7 @@ describe("public Jam submissions", () => {
   it("canonicalizes pagination without exceeding the RPC offset ceiling", () => {
     expect(normalizeSubmissionPage(undefined)).toEqual({ page: 1, canonical: true });
     expect(normalizeSubmissionPage("1")).toEqual({ page: 1, canonical: false });
-    expect(normalizeSubmissionPage("357913943")).toEqual({ page: 357_913_942, canonical: false });
+    expect(normalizeSubmissionPage("835")).toEqual({ page: 834, canonical: false });
     expect(jamSubmissionPageHref("jam-abc", 2)).toBe("/jam/jam-abc?submissions=2#submissions");
   });
 });

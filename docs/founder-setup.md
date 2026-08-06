@@ -46,13 +46,13 @@ The handle becomes permanently locked after first publication so `/creator/jesse
 3. Choose **List this Jam in Jamverse** when it should be publicly discoverable.
 4. Add the completed Game when appropriate.
 
-Direct links work independently of Jamverse listing. The creator page and public Shelf only include effectively listed work.
+Direct Jam links work independently of Jamverse listing. Game pages and the public creator Shelf inherit the source Jam's listing; owners retain unlisted Games in My Games.
 
 ## 5. Verify The Public Experience
 
 Check these while signed out:
 
-- Home shows Jesse's configured Jam fallback.
+- Home shows the interactive JamCard deck explorer.
 - `/creator/jesse` shows the published creator profile.
 - `/creator/jesse#shelf` reaches Jesse's public Shelf.
 - The **Jesse's Shelf** navigation link resolves correctly.

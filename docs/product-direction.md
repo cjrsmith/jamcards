@@ -77,7 +77,7 @@ Attempts appear privately in My Jams. A participant may leave an upcoming or act
 
 My Games is the signed-in user's private collection of Games created from owned or joined Jams. Jams without a Game appear only in My Jams. Public profiles still expose named Shelves such as Jesse's Shelf.
 
-My Games contains only actual Game records. Selecting a published Game opens its Game page; private participant Games retain their publication controls.
+My Games contains only actual Game records. Every Game title opens its owner-accessible Game page. Public visibility is inherited from the source Jam rather than managed separately per Game.
 
 ### Profiles And Creators
 
@@ -85,7 +85,7 @@ A public creator profile is an explicit owner-published identity with a stable h
 
 ### Jam And Game Pages
 
-A Jam page is the permanent shareable record of its cards, timing, creator, participation, host Game, and explicitly published participant Games.
+A listed Jam page is the permanent shareable record of its cards, timing, creator, participation, host Game, and participant Games. Unlisted Games remain available only to their creators in My Games.
 
 A Game page contains the submitted game metadata, thumbnail, description, Itch.io and/or GitHub links, associated JamCards hand, creator, and relevant dates.
 
@@ -197,7 +197,7 @@ The cards remain the visual and interaction focus.
 
 ## Current Implementation
 
-JamCards currently supports named Jams and three preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists card reveals, limited discards, category replacements, scheduling, irreversible start, configurable submission deadlines, and sanitized public links. Hosts and participants can save one Game after the Jam starts and edit it while submissions remain open. My Games, public Game and Jam pages, explicit Jamverse listing, Join and private attempts, published participant Games, creator profiles, provider identity linking, and private account avatars are implemented. Custom Recipes, metadata import, public creator avatars, search, counts, follows, and broader social features remain deferred.
+JamCards currently supports named Jams and three preset Recipes: Tiny Jam, Design Jam, and Build Jam. It persists card reveals, limited discards, category replacements, scheduling, irreversible start, configurable submission deadlines, and sanitized public links. Hosts and participants can save one Game after the Jam starts and edit it while submissions remain open. Game visibility follows the source Jam's listing. My Games, public Game and Jam pages, explicit Jamverse listing, Join and private attempts, creator profiles, provider identity linking, and private account avatars are implemented. Custom Recipes, metadata import, public creator avatars, search, counts, follows, and broader social features remain deferred.
 
 Internal code and database names may continue using `challenge`. Product-facing language should use Jam consistently.
 

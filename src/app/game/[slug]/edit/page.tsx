@@ -3,12 +3,10 @@ import { BoundaryAutoRefresh } from "@/components/BoundaryAutoRefresh";
 import { GameEditForm } from "@/components/GameEditForm";
 import { LoadingLink as Link } from "@/components/LoadingLink";
 import { parseGameEditContext } from "@/lib/gamePage";
-import { safeReturnPath } from "@/lib/jamAttempts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function EditGamePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ next?: string | string[] }> }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const returnTo = safeReturnPath(query.next ?? "/shelf");
+export default async function EditGamePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/game/${slug}/edit`)}`);
@@ -26,7 +24,7 @@ export default async function EditGamePage({ params, searchParams }: { params: P
           <p className="stage-kicker">Editing closed</p>
           <h1>The deadline has passed.</h1>
           <p>{context.jamTitle} was configured to close Game submissions and edits when time expired.</p>
-          <Link className="secondary-action" href={context.published ? `/game/${context.gameSlug}` : returnTo}>Back to your Game</Link>
+          <Link className="secondary-action" href={`/game/${context.gameSlug}`}>Back to your Game</Link>
         </section>
       </main>
     );
@@ -34,7 +32,7 @@ export default async function EditGamePage({ params, searchParams }: { params: P
 
   return (
     <main id="main-content" className="owner-shell attempt-game-page">
-      <GameEditForm context={context} returnTo={returnTo} />
+      <GameEditForm context={context} />
     </main>
   );
 }

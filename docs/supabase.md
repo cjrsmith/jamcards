@@ -52,7 +52,7 @@ Current migrations provide:
 - sanitized public reads that conceal face-down card IDs;
 - owner-only writes and immutable locked-in Jams;
 - database validation for card slots, discard spending, replacements, and status transitions;
-- owner-only, one-game-per-Jam publication through an authenticated RPC;
+- owner-only, one-Game-per-Jam submission through an authenticated RPC;
 - private owner Shelf reads and sanitized public Game projections;
 - explicit, owner-revocable Jamverse publication records;
 - bounded public Jamverse directory and timer-boundary projections;
@@ -67,7 +67,7 @@ The card library and Recipe presentation remain version-controlled TypeScript, m
 
 Anonymous visitors read current and locked-in Jams through sanitized RPCs rather than direct table access. Face-down identities remain concealed until explicitly revealed or until a scheduled Jam starts. Authenticated users can create and mutate only their own current Jam. Locked-in and archived Jams cannot be changed, and direct deletion is disabled.
 
-Direct-link visibility is not the same as Jamverse publication. Jamverse uses a separate publication record that defaults to absent, preserves the original listing timestamp across relisting, and can be revoked by the owner without disabling the Jam or Game direct links. Public directory RPCs return only finalised, listed, moderation-visible Jams and never expose owner IDs, raw game URLs, descriptions, thumbnails, or unsanitized cards.
+Direct Jam-link visibility is not the same as Jamverse publication. Jamverse uses a separate publication record that defaults to absent, preserves the original listing timestamp across relisting, and can be revoked by the owner. Public Game pages, Jam submissions, and creator Shelves inherit that listing state; owners retain private Game access through My Games. Public directory RPCs return only finalised, listed, moderation-visible Jams and never expose owner IDs, raw game URLs, descriptions, thumbnails, or unsanitized cards.
 
 
 ## Game Submissions
@@ -76,7 +76,7 @@ Game submissions are stored separately from immutable finalised Jams. A timed Ja
 
 Migration `0020_use_local_game_completion_dates.sql` adds optional `p_local_today` to `submit_host_game` and `create_attempt_game`. The application sends the browser's current local calendar date. Both server actions and RPCs require a non-null supplied date to be within the server UTC submission date plus or minus one day, then cap `completed_on` against that effective local date. The lower bound is always the UTC-derived minimum minus exactly one calendar day: the Jam minimum for a host Game and the attempt minimum for a participant Game. The date controls expose that same bound across month and year boundaries; no completion may be two days earlier. Existing Game retries return their idempotent result before timer or date revalidation. Null preserves the previous UTC upper ceiling for compatible direct callers; malformed or out-of-range application values are rejected before the RPC.
 
-The submission flow is manual and owner-editable while the source Jam's submission window is open. Editing uses optimistic content versions and owner-only security-definer RPCs; identity, ownership, association, submission, publication, and moderation fields remain immutable. It does not fetch submitted URLs, import Itch.io metadata, optimize remote images, or accept file uploads. Thumbnail rendering is restricted to approved Itch.io and GitHub asset hosts.
+The submission flow is manual and owner-editable while the source Jam's submission window is open. Editing uses optimistic content versions and owner-only security-definer RPCs; identity, ownership, association, submission, and moderation fields remain immutable. Game visibility follows the source Jam's effective listing. It does not fetch submitted URLs, import Itch.io metadata, optimize remote images, or accept file uploads. Thumbnail rendering is restricted to approved Itch.io and GitHub asset hosts.
 
 
 ## Jamverse
@@ -109,4 +109,4 @@ Joining creates a private `jam_attempts` row referencing the original finalised 
 
 Participants can read only their own attempts. Attempts use sanitized card projections, appear in the private My Jams filter, and retain the host's shared deadline. Leaving is terminal and permitted only while a Jam is upcoming or active and before the participant adds a Game. Unlisting blocks future joins without deleting existing attempts. Public participant identities, counts, and rosters are not exposed.
 
-Participant Games are stored separately in `attempt_games`, with one Game per attempt. New participant submissions use `submit_attempt_game` and are published atomically, matching host Add Game behavior; historical private Games remain private until explicitly published. Timed attempts become eligible at their shared start and follow the source Jam's submission deadline policy; untimed attempts are eligible immediately. Publication remains separate from metadata editing and no longer requires a public creator profile. A joined user may leave before adding a Game. Unlisting the source Jam removes the Game from creator-Shelf discovery without revoking an already published direct Game URL. Participant thumbnails remain disabled. The public Jam submission projection combines its host Game with only effectively published participant Games; it exposes no attempt IDs, owner IDs, private outcomes, participant totals, or roster data. Jamverse viewer context is loaded through an authenticated overlay restricted to already-public Jam slugs.
+Participant Games are stored separately in `attempt_games`, with one Game per attempt. Timed attempts become eligible at their shared start and follow the source Jam's submission deadline policy; untimed attempts are eligible immediately. A joined user may leave before adding a Game. Host and participant Game visibility follows the source Jam's effective listing: listed Jams expose their Games publicly, while unlisted Jams keep them owner-accessible in My Games. Participant thumbnails remain disabled. The public Jam submission projection combines its host Game with moderation-visible participant Games only while the Jam is listed; it exposes no attempt IDs, owner IDs, private outcomes, participant totals, or roster data. Jamverse viewer context is loaded through an authenticated overlay restricted to already-public Jam slugs.

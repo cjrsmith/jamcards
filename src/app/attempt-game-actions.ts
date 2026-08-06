@@ -37,24 +37,6 @@ export async function createAttemptGame(input: unknown) {
   return { ok: true as const, errors: {}, message: "Game added.", slug: result.game_slug };
 }
 
-export async function setAttemptGamePublished(jamSlug: string, published: boolean) {
-  if (!/^jam-[a-z0-9-]{1,96}$/.test(jamSlug) || typeof published !== "boolean") return failure({ form: "The publication request is invalid." });
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return failure({ form: "Sign in to manage this Game." });
-  const { data, error } = await supabase.rpc("set_attempt_game_publication", { p_jam_slug: jamSlug, p_published: published });
-  if (error || !data || typeof data !== "object" || Array.isArray(data)) {
-    if (error) console.error("Attempt Game publication failed", { code: error.code });
-    return failure({ form: published ? "The Game could not be published." : "The Game could not be removed from public view." });
-  }
-  const result = data as Record<string, unknown>;
-  if (result.ok !== true) return failure({ form: result.error_code === "PUBLICATION_BLOCKED" ? "This Game cannot currently be published." : "The publication state could not be changed." });
-  const slug = result.slug;
-  if (typeof slug !== "string") return failure({ form: "The publication state is invalid." });
-  revalidateOutcomePages(slug, jamSlug);
-  return { ok: true as const, errors: {}, message: published ? "Game published." : "Game removed from public view.", slug };
-}
-
 function failure(errors: Record<string, string>) { return { ok: false as const, errors, message: errors.form ?? "Check the highlighted fields.", slug: null }; }
 function revalidateOutcomePages(slug: string, jamSlug: string) {
   revalidatePath("/shelf");

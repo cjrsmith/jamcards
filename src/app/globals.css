@@ -1232,8 +1232,11 @@ button,
 }
 
 .shelf-card h3 {
+  align-items: flex-start;
+  display: flex;
   font-size: 1.65rem;
   margin: 0;
+  min-height: 3.3rem;
 }
 
 .shelf-card p,
@@ -1243,7 +1246,24 @@ button,
   margin: 0;
 }
 
-.shelf-card-link:hover h3 {
+.shelf-game-title {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: inherit;
+  display: -webkit-box;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.shelf-card > small {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  min-height: 2.4em;
+  overflow: hidden;
+}
+
+.shelf-game-title:hover {
   color: #ffd36b;
 }
 
@@ -1455,8 +1475,6 @@ button,
 .attempt-game-page { place-items: start center; }
 .attempt-game-form { background: #f5efdf; border: 3px solid var(--ink-dark); border-radius: 0.8rem; box-shadow: 0.65rem 0.75rem 0 rgba(5, 21, 13, 0.45); color: var(--ink-dark); max-width: 46rem; padding: clamp(1rem, 4vw, 2.25rem); width: 100%; }
 .attempt-game-form h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 0.9; }
-.attempt-game-controls { display: grid; gap: 0.5rem; justify-items: center; }
-.attempt-game-controls > span, .attempt-game-controls > small { color: var(--muted); }
 .game-provenance { background: #f5efdf; border: 3px solid var(--ink-dark); box-shadow: 0.45rem 0.5rem 0 rgba(5, 21, 13, 0.4); color: var(--ink-dark); display: grid; gap: 0.35rem; margin: 0 auto 2rem; max-width: 42rem; padding: 1rem 1.25rem; text-align: center; transform: rotate(-0.3deg); }
 .game-provenance strong { font-family: var(--font-protest), Impact, sans-serif; font-size: 1.4rem; text-transform: uppercase; }
 .game-creator-byline { color: var(--muted); }

@@ -51,7 +51,7 @@ export function AttemptGameForm({ jamSlug, jamTitle, minimumCompletedOn }: { jam
   const completedOnMinimum = completionDateInputMinimum(minimumCompletedOn);
   return (
     <form className="game-submission-form attempt-game-form" action={submit} noValidate>
-      <header><p className="stage-kicker">Add your Game</p><h1>Add a Game for {jamTitle}.</h1><p>Your Game, URL, and description will be published on its Game page and in this Jam's submissions. You can edit it while this Jam accepts submissions.</p></header>
+      <header><p className="stage-kicker">Add your Game</p><h1>Add a Game for {jamTitle}.</h1><p>Its visibility follows this Jam: listed Jams show submitted Games publicly, while unlisted Jams keep them in My Games. You can edit it while this Jam accepts submissions.</p></header>
       {Object.keys(errors).length ? <div ref={errorRef} className="form-error-summary" role="alert" tabIndex={-1}>{errors.form ?? "Check the highlighted fields."}</div> : null}
       <RequiredFieldNote />
       <Field label="Game title" name="title" value={values.title} error={errors.title} required onChange={field} />

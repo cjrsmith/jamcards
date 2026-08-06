@@ -8,7 +8,7 @@ export function JamSubmissions({ slug, page, data }: { slug: string; page: numbe
       <header className="jam-submissions-heading">
         <p className="stage-kicker">From this Jam</p>
         <h2 id="submissions-title" tabIndex={-1}>Submissions.</h2>
-        <p>Games their creators chose to publish from this hand.</p>
+        <p>Games submitted from this hand.</p>
       </header>
       <ul className="jam-submission-grid">
         {data.submissions.map((submission) => (

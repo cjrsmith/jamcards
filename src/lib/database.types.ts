@@ -207,7 +207,6 @@ export interface Database {
       submit_host_game: { Args: { p_challenge_id: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
       get_public_jam_submissions: { Args: { p_slug: string; p_limit: number; p_offset: number }; Returns: Json };
       submit_attempt_game: { Args: { p_jam_slug: string; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
-      set_attempt_game_publication: { Args: { p_jam_slug: string; p_published: boolean }; Returns: Json };
       get_my_attempt_game_context: { Args: { p_jam_slug: string }; Returns: Json };
       get_my_game_edit_context: { Args: { p_game_slug: string }; Returns: Json };
       update_owned_game: { Args: { p_game_slug: string; p_expected_content_version: number; p_title: string; p_game_url: string; p_source_url: string; p_completed_on: string; p_description: string; p_thumbnail_url: string; p_local_today?: string }; Returns: Json };
@@ -317,23 +316,6 @@ export interface Database {
           version: number;
           submissions_close_at_deadline: boolean;
           submission_policy_configured: boolean;
-        }>;
-      };
-      get_public_game: {
-        Args: { p_slug: string };
-        Returns: Array<{
-          game_slug: string;
-          game_title: string;
-          game_url: string;
-          source_url: string | null;
-          completed_on: string;
-          description: string;
-          thumbnail_url: string | null;
-          published_at: string;
-          jam_slug: string;
-          jam_title: string;
-          mode_id: string;
-          cards: Json;
         }>;
       };
     };

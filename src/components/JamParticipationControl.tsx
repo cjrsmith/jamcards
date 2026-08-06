@@ -86,7 +86,7 @@ function participationTitle(state: ParticipationContext["state"]) {
   return "Make from this hand.";
 }
 function participationCopy(context: ParticipationContext) {
-  if (context.state === "joined" && context.hasOutcome) return "Your Game is on the table. Manage it from My Games.";
+  if (context.state === "joined" && context.hasOutcome) return "Your Game is on the table. Open it from My Games.";
   if (context.state === "joined" && context.canSubmit) return "This Jam is accepting Games.";
   if (context.state === "joined" && context.submissionState === "closed") return "The submission deadline has passed. This attempt can no longer accept a Game.";
   if (context.state === "joined" && context.submissionState === "not_started") return "Game submissions open when this Jam starts.";

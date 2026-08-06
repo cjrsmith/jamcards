@@ -1,4 +1,4 @@
-export const maxSubmissionPage = 357_913_942;
+export const maxSubmissionPage = 834;
 
 export function normalizeSubmissionPage(value: string | string[] | undefined) {
   const raw = Array.isArray(value) ? value[0] : value;

@@ -46,6 +46,7 @@ export async function setJamverseListing(challengeId: string, listed: boolean, j
   revalidatePath("/jamverse");
   revalidatePath("/creator/[handle]", "page");
   revalidatePath("/shelf");
+  revalidatePath("/game/[slug]", "page");
   revalidatePath(`/jam/${jamSlug}`);
 
   const isListed = data === "listed";

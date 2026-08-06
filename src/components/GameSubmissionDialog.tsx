@@ -146,7 +146,7 @@ export function GameSubmissionDialog({
         <header>
           <p className="stage-kicker">Add your Game</p>
           <h2 id={`${id}-title`}>Add a Game for {jamTitle}.</h2>
-          <p>It will appear on the public Game page. You can edit it while this Jam accepts submissions.</p>
+          <p>Its visibility follows this Jam: listed Jams show submitted Games publicly, while unlisted Jams keep them in My Games. You can edit it while this Jam accepts submissions.</p>
         </header>
 
         {Object.values(errors).some(Boolean) ? (
