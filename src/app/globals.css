@@ -1757,7 +1757,7 @@ button,
 
 .deck-explorer-grid {
   display: grid;
-  gap: clamp(1rem, 2.5vw, 2rem);
+  gap: clamp(3rem, 7vw, 6rem) clamp(2rem, 5vw, 4rem);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   list-style: none;
   margin: 0;
@@ -1765,32 +1765,24 @@ button,
 }
 
 .explorer-station {
-  background: rgba(9, 32, 20, 0.42);
-  border: 2px solid rgba(255, 250, 240, 0.16);
-  border-radius: 0.65rem;
-  border-top: 0.35rem solid var(--card-color);
-  min-height: 18rem;
-  padding: clamp(0.85rem, 2vw, 1.25rem);
+  min-height: 22rem;
 }
 
-.explorer-station > h2 { font-size: 1.55rem; margin-bottom: 0.8rem; }
-.explorer-station-table { align-items: center; display: grid; gap: clamp(0.6rem, 1.5vw, 1rem); grid-template-columns: 6.4rem minmax(9rem, 13rem) minmax(3.5rem, 5rem); justify-content: center; }
-.explorer-deck-button { background: none; border: 0; color: var(--ink); display: grid; gap: 0.5rem; justify-items: center; padding: 0; }
-.explorer-deck-button:hover .deck-artwork { transform: translateY(-0.2rem) rotate(-1deg); }
-.explorer-deck-button > span { font-family: var(--font-protest), Impact, sans-serif; }
+.explorer-station > h2 { font-size: 1.55rem; margin-bottom: 1.25rem; text-align: center; }
+.explorer-station-table { align-items: center; display: grid; gap: clamp(1rem, 2vw, 1.75rem); grid-template-columns: 9rem minmax(10rem, 15.5rem) 5rem; justify-content: center; min-height: 18rem; }
+.explorer-deck-button { background: none; border: 0; color: var(--ink); display: grid; justify-items: center; padding: 0; transform: scale(1.35); }
+.explorer-deck-button:hover .deck-layer-front { transform: translate(-0.12rem, -0.3rem) rotate(-2deg); }
+.explorer-reset { justify-self: center; }
 .explorer-current { min-width: 0; }
-.explorer-card, .explorer-card-placeholder { aspect-ratio: 2.5 / 3.5; border: 3px solid var(--ink-dark); border-radius: 0.55rem; box-shadow: 0.3rem 0.35rem 0 rgba(4, 15, 10, 0.45); display: grid; padding: 0.75rem; }
-.explorer-card { animation: explorer-card-deal 180ms ease-out; background: var(--card-color); color: #111c16; grid-template-rows: auto auto 1fr; }
-.explorer-card > span { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
-.explorer-card > strong { align-self: center; font-family: var(--font-protest), Impact, sans-serif; font-size: clamp(1rem, 2vw, 1.35rem); line-height: 1; }
-.explorer-card > p { align-self: end; font-size: 0.72rem; line-height: 1.25; margin: 0; }
-.explorer-card-placeholder { align-content: center; background: rgba(255, 250, 240, 0.08); border-color: rgba(255, 250, 240, 0.3); color: var(--muted); gap: 0.35rem; text-align: center; }
-.explorer-discard { align-content: center; display: grid; height: 8rem; justify-items: center; position: relative; }
-.explorer-discard > strong, .explorer-discard > small { position: relative; z-index: 4; }
-.explorer-discard-card { background: var(--card-color); border: 2px solid var(--ink-dark); border-radius: 0.25rem; height: 4.8rem; inset: 0.7rem auto auto 50%; overflow: hidden; position: absolute; transform: translateX(-50%) rotate(calc((var(--discard-index) - 1) * 7deg)); width: 3.4rem; }
-.explorer-discard-card small { color: #111c16; display: block; font-size: 0.5rem; font-weight: 900; padding: 0.3rem; }
-.explorer-discard > strong { margin-top: 5.5rem; }
-.explorer-discard > small { color: var(--muted); }
+.explorer-current-card { animation: explorer-card-deal 180ms ease-out; list-style: none; margin: 0; padding: 0; }
+.explorer-current-card .jam-slot { display: block; }
+.explorer-current-card .card-static { width: min(100%, 15.5rem); }
+.explorer-current-card .card-action-tray { display: none; }
+.explorer-discard { height: 8rem; position: relative; }
+.explorer-discard-card { height: 6rem; inset: 1rem auto auto 50%; position: absolute; transform: translateX(-50%) rotate(calc((var(--discard-index) - 1) * 7deg)); width: 4.3rem; }
+.explorer-discard-card .card-back { gap: 0.25rem; padding: 0.35rem; }
+.explorer-discard-card .card-back-mark { border-width: 2px; font-size: 0.65rem; width: 1.5rem; }
+.explorer-discard-card .card-back strong { font-size: 0.65rem; }
 .deck-explorer-cta { border-top: 2px solid rgba(255, 250, 240, 0.2); margin-top: clamp(3rem, 7vw, 6rem); padding-top: clamp(2rem, 5vw, 4rem); text-align: center; }
 
 @keyframes explorer-card-deal { from { opacity: 0; transform: translateX(-1.25rem) rotate(-2deg); } }
@@ -1850,8 +1842,9 @@ button,
 }
 
 @media (max-width: 30rem) {
-  .explorer-station-table { grid-template-columns: 5.4rem minmax(8rem, 1fr) 3rem; }
-  .explorer-station { min-height: 16rem; }
+  .explorer-station-table { gap: 0.65rem; grid-template-columns: 5.9rem minmax(7rem, 1fr) 2.8rem; }
+  .explorer-deck-button { transform: scale(0.92); }
+  .explorer-discard-card { height: 4rem; width: 2.8rem; }
 }
 
 @media (max-width: 62rem) {
